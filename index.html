@@ -1,0 +1,14 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Notes</title><meta name="robots" content="noindex"><style>body{font:16px system-ui,sans-serif;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#fff;color:#333}</style></head><body><div id="m">⏳</div><script>
+(async function(){
+var m=document.getElementById("m"),k=(location.hash.match(/[#&]k=([\w-]+)/)||[])[1]||"";
+try{if(k)localStorage.setItem("nk",k);else k=localStorage.getItem("nk")||""}catch(e){}
+if(!k){m.textContent="404";return}
+try{
+var b=new Uint8Array(await (await fetch("d.bin",{cache:"no-cache"})).arrayBuffer());
+var key=await crypto.subtle.importKey("raw",Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")),function(c){return c.charCodeAt(0)}),"AES-GCM",false,["decrypt"]);
+var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.subarray(0,12)},key,b.subarray(12));
+var html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+document.open();document.write(html);document.close();
+}catch(e){try{localStorage.removeItem("nk")}catch(_){}m.textContent="🔒 Havola noto'g'ri yoki eskirgan."}
+})();
+</script></body></html>
