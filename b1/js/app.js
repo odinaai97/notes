@@ -64,10 +64,11 @@ const HUE=n=>HUES[(n-1)%12];
 function renderNav(){
   let h=`<div class="brand"><span class="flag"></span>Deutsch B1</div><nav class="nav">
   <a href="#home" data-r="home">🏠 Bosh sahifa</a><a href="#plan" data-r="plan">📅 Kunlik reja</a>
-  <div class="grp">Netzwerk neu B1 — boblar</div>`;
+  <button class="grp chtoggle" type="button" aria-expanded="false">📚 Boblar (${NUMS.length}) <span class="chev">▸</span></button><div class="chlist" hidden>`;
   NUMS.forEach(n=>{ const c=CH[n]; h+=`<a href="#k${n}" data-r="k${n}" class="hue" style="--hue:${HUE(n)}"><span class="num">${n}</span><span>${esc(c.title)}</span><span class="pbar"><i style="width:${chProgress(n)}%"></i></span></a>`; });
-  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#zahlen" data-r="zahlen">🔢 Raqamlarni eshitish</a><a href="#yodlash" data-r="yodlash">🧠 Yodlash</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
+  h+=`</div><div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#zahlen" data-r="zahlen">🔢 Raqamlarni eshitish</a><a href="#yodlash" data-r="yodlash">🧠 Yodlash</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
   $('#side').innerHTML=h;
+  const tg=$('#side .chtoggle'); tg.onclick=()=>{ const l=$('#side .chlist'); l.hidden=!l.hidden; tg.setAttribute('aria-expanded',String(!l.hidden)); tg.querySelector('.chev').textContent=l.hidden?'▸':'▾'; };
 }
 function markNav(r){ $$('#side .nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r)); }
 
