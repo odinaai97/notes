@@ -137,7 +137,7 @@ E: Inzwischen zählt die Fuggerei auch zu den touristischen Attraktionen der Sta
  ${H.tip('Tabriklayman! 🎉 Bu oxirgi bob. Endi «Kunlik reja»dagi yakuniy takrorlash kunlariga o\'ting.')}`},
 ],
 words:[
-['die Ausgabe, -n','xarajat'],['die Einnahme, -n','daromad, tushum'],['die Zahlung, -en','to\'lov'],['die Schulden (Pl.)','qarzlar'],['das Bargeld (Sg.)','naqd pul'],['der Schein, -e','qog\'oz pul'],['die Münze, -n','tanga'],['das Kleingeld (Sg.)','maydа pul'],['der Geldbetrag, ¨-e','pul summasi'],['der Beleg, -e','chek, hujjat'],['gering','kam, oz'],['pauschal','umumiy, yaxlit'],['monatlich','oylik'],['fällig','to\'lov muddati kelgan'],['die Rate, -n','bo\'lib to\'lash qismi'],['versäumen','o\'tkazib yubormoq'],['regieren','boshqarmoq, hukmronlik qilmoq'],
+['die Ausgabe, -n','xarajat'],['die Einnahme, -n','daromad, tushum'],['die Zahlung, -en','to\'lov'],['die Schulden (Pl.)','qarzlar'],['das Bargeld (Sg.)','naqd pul'],['der Schein, -e','qog\'oz pul'],['die Münze, -n','tanga'],['das Kleingeld (Sg.)','mayda pul'],['der Geldbetrag, ¨-e','pul summasi'],['der Beleg, -e','chek, hujjat'],['gering','kam, oz'],['pauschal','umumiy, yaxlit'],['monatlich','oylik'],['fällig','to\'lov muddati kelgan'],['die Rate, -n','bo\'lib to\'lash qismi'],['versäumen','o\'tkazib yubormoq'],['regieren','boshqarmoq, hukmronlik qilmoq'],
 ['das Bankgeschäft, -e','bank operatsiyasi'],['der/die Bankangestellte, -n','bank xodimi'],['die BIC, -s','BIC (bank kodi)'],['die IBAN, -s','IBAN (hisob raqami)'],['die Kontoeröffnung, -en','hisob ochish'],['die Kontodaten (Pl.)','hisob ma\'lumotlari'],['die Kontoführungsgebühr, -en','hisob yuritish to\'lovi'],['der Kontoauszug, ¨-e','hisob ko\'chirmasi'],['der Dauerauftrag, ¨-e','doimiy to\'lov topshirig\'i'],['der Kredit, -e','kredit'],['auf|nehmen','(kredit) olmoq'],['fristgerecht','o\'z muddatida'],['abhängig','bog\'liq'],['an|fallen, er fällt an, fiel an, ist angefallen','(xarajat) paydo bo\'lmoq'],['an|geben, er gibt an, gab an, hat angegeben','ko\'rsatmoq (ma\'lumot)'],['ein|tragen, er trägt ein, trug ein, hat eingetragen','kiritmoq, yozmoq'],['ein|zahlen','(pul) kiritmoq'],['gut|schreiben','hisobga o\'tkazmoq'],['überziehen, er überzieht, überzog, hat überzogen','(hisobni) minusga tushirmoq'],['der Zins, -en','foiz'],['der Verlust, -e','yo\'qotish'],['die Kopie, -n','nusxa'],
 ['das Online-Banking (Sg.)','onlayn-banking'],['der Benutzername, -n','foydalanuvchi nomi'],['sich ein|loggen','tizimga kirmoq'],['der Log-in, -s','kirish'],['die Fotoüberweisung, -en','surat orqali o\'tkazma'],['die Ansicht, -en','ko\'rinish'],['das Menü, -s','menyu'],
 ['die Globalisierung (Sg.)','globallashuv'],['global','global'],['fortschrittlich','ilg\'or'],['der Konsument, -en','iste\'molchi'],['die Konsumentin, -nen','iste\'molchi (ayol)'],['der Verbraucher, -','iste\'molchi'],['die Verbraucherin, -nen','iste\'molchi (ayol)'],['der Weltmarkt, ¨-e','jahon bozori'],['das Produktangebot, -e','mahsulot tanlovi'],['verlegen','ko\'chirmoq (ishlab chiqarishni)'],['der Wohlstand (Sg.)','farovonlik'],['die Forschung, -en','tadqiqot'],['die Wissenschaft, -en','fan, ilm'],['nützen','foyda bermoq'],['profitieren (von + D.)','foyda ko\'rmoq'],['problematisch','muammoli'],['pro','tarafdor'],['contra','qarshi'],['der Pluspunkt, -e','afzallik'],
@@ -252,7 +252,7 @@ betrügen|aldamoq|v|betrügt
 Dieb|o'g'ri|m|Dieben
 Stehlen|o'g'irlik|n
 Kasten|quti|m
-Kleingeld|maydа pul|n
+Kleingeld|mayda pul|n
 Durchschnitt|o'rtacha|m
 drin|ichida|adv
 Anja|Anya|phr
