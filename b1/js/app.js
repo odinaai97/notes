@@ -65,7 +65,7 @@ function renderNav(){
   <a href="#home" data-r="home">🏠 Bosh sahifa</a><a href="#plan" data-r="plan">📅 Kunlik reja</a>
   <div class="grp">Netzwerk neu B1 — boblar</div>`;
   NUMS.forEach(n=>{ const c=CH[n]; h+=`<a href="#k${n}" data-r="k${n}" class="hue" style="--hue:${HUE(n)}"><span class="num">${n}</span><span>${esc(c.title)}</span><span class="pbar"><i style="width:${chProgress(n)}%"></i></span></a>`; });
-  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
+  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#zahlen" data-r="zahlen">🔢 Raqamlarni eshitish</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
   $('#side').innerHTML=h;
 }
 function markNav(r){ $$('#side .nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r)); }
@@ -554,9 +554,111 @@ window.SYNC=(function(){
     newCode(){ const a=new Uint8Array(12); crypto.getRandomValues(a); return 'b1-'+[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''); } };
 })();
 
+/* ---------- Raqamlarni eshitib tushunish (Zahlen hören) ---------- */
+const Z1=['null','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf','dreizehn','vierzehn','fünfzehn','sechzehn','siebzehn','achtzehn','neunzehn'];
+const Z10=['','','zwanzig','dreißig','vierzig','fünfzig','sechzig','siebzig','achtzig','neunzig'];
+function deNum(n){ n=Math.floor(n);
+  if(n<20) return Z1[n];
+  if(n<100){ const e=n%10, z=Math.floor(n/10); return e? (e===1?'ein':Z1[e])+'und'+Z10[z] : Z10[z]; }
+  if(n<1000){ const h=Math.floor(n/100), r=n%100; return (h===1?'ein':Z1[h])+'hundert'+(r?deNum(r):''); }
+  if(n<1e6){ const t=Math.floor(n/1000), r=n%1000; return (t===1?'ein':deNum(t))+'tausend'+(r?deNum(r):''); }
+  const m=Math.floor(n/1e6), r=n%1e6; return (m===1?'eine Million':deNum(m)+' Millionen')+(r?' '+deNum(r):''); }
+const deYear=y=> (y>=1100&&y<2000)? deNum(Math.floor(y/100))+'hundert'+(y%100?deNum(y%100):'') : deNum(y);
+const ORD={1:'ersten',3:'dritten',7:'siebten',8:'achten'};
+const deOrd=n=> ORD[n]||(n<20?deNum(n)+'ten':deNum(n)+'sten');
+const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+// tez adashtiriladigan juftliklar: 13/30, 14/40 ... va 25/52 kabi
+const PAIRS=[[13,30],[14,40],[15,50],[16,60],[17,70],[18,80],[19,90],[23,32],[25,52],[36,63],[47,74],[58,85],[69,96],[12,20],[2,3]];
+const ZMODES={
+ klein:{t:'0–100',d:'Asosiy raqamlar, ayniqsa 13/30, 25/52 kabi juftliklar',gen(){ if(Math.random()<.45){ const p=pick(PAIRS), n=pick(p); return {say:deNum(n),a:String(n),k:'int'}; } const n=rnd(0,100); return {say:deNum(n),a:String(n),k:'int'}; }},
+ gross:{t:'100–9999',d:'Uch va to\'rt xonali raqamlar',gen(){ const n=Math.random()<.5?rnd(101,999):rnd(1000,9999); return {say:deNum(n),a:String(n),k:'int'}; }},
+ riesig:{t:'Katta sonlar',d:'Minglar va millionlar (aholi, narx, masofa)',gen(){ const n=Math.random()<.6?rnd(10000,999999):rnd(1,30)*1e6+rnd(0,999)*1000; return {say:deNum(n),a:String(n),k:'int',fmt:'faqat raqam'}; }},
+ preis:{t:'Narxlar',d:'12,99 € — „zwölf Euro neunundneunzig"',gen(){ const e=Math.random()<.7?rnd(1,99):rnd(100,1999), c=pick([0,5,10,19,25,49,50,79,90,95,99,rnd(1,99)]); return {say:(e===1?'ein':deNum(e))+' Euro'+(c?' '+deNum(c):''),a:e+','+String(c).padStart(2,'0'),k:'price',fmt:'masalan 12,99'}; }},
+ uhr:{t:'Soat',d:'„fünfzehn Uhr zwölf" va „Viertel vor vier"',gen(){ const h=rnd(0,23), m=pick([0,5,10,15,20,25,30,35,40,45,50,55,rnd(1,59)]);
+   const hU=x=>x===1?'ein':deNum(x);
+   if(Math.random()<.5) return {say:hU(h)+' Uhr'+(m?' '+deNum(m):''),a:`${h}:${String(m).padStart(2,'0')}`,k:'time',fmt:'masalan 15:12'};
+   const H=h%12||12, nx=(H%12)+1, m5=Math.min(55,Math.round(m/5)*5); let s;
+   if(m5===0) s=hU(H)+' Uhr'; else if(m5===15) s='Viertel nach '+deNum(H); else if(m5===30) s='halb '+deNum(nx); else if(m5===45) s='Viertel vor '+deNum(nx);
+   else if(m5===25) s='fünf vor halb '+deNum(nx); else if(m5===35) s='fünf nach halb '+deNum(nx); else if(m5<30) s=deNum(m5)+' nach '+deNum(H); else s=deNum(60-m5)+' vor '+deNum(nx);
+   return {say:s,a:`${H}:${String(m5).padStart(2,'0')}`,k:'time12',fmt:'masalan 3:45 (yoki 15:45)'}; }},
+ datum:{t:'Sana va yil',d:'„am dritten Mai", „neunzehnhundertachtundneunzig"',gen(){ if(Math.random()<.4){ const y=pick([rnd(1950,1999),rnd(2000,2030)]); return {say:deYear(y),a:String(y),k:'int',fmt:'yil, masalan 1998'}; } const d=rnd(1,28), mo=rnd(0,11); return {say:'am '+deOrd(d)+' '+MONATE[mo],a:`${d}.${mo+1}`,k:'date',fmt:'kun.oy, masalan 3.5'}; }},
+ telefon:{t:'Telefon raqami',d:'Raqamlar juft-juft yoki bittadan aytiladi',gen(){ const pre=pick(['0176','0151','030','089','0341','0162']); const rest=Array.from({length:rnd(6,8)},()=>rnd(0,9)).join(''); const all=pre+rest;
+   const one=d=>d==='2'&&Math.random()<.5?'zwo':Z1[+d];
+   let say=pre.split('').map(one).join(' ')+', ';
+   if(Math.random()<.5) say+=rest.split('').map(one).join(' ');
+   else { const p=rest.match(/\d{1,2}/g); say+=p.map(x=>x.length===2&&x[0]!=='0'?deNum(+x):x.split('').map(one).join(' ')).join(', '); }
+   return {say,a:all,k:'digits',fmt:'faqat raqamlar'}; }},
+ ansage:{t:'E\'lonlar (telc Hören)',d:'Vokzal, aeroport, avtojavob — bir nechta raqam',multi:true,gen(){
+   const T=[
+    ()=>{ const g=rnd(1,24), h=rnd(5,22), m=rnd(0,59), v=pick([5,10,15,20,25,30]); return {say:`Achtung an Gleis ${deNum(g)}: Der ICE nach München, planmäßige Abfahrt ${deNum(h)} Uhr ${m?deNum(m):''}, hat heute circa ${deNum(v)} Minuten Verspätung.`,q:['Gleis','Soat (hh:mm)','Kechikish (daqiqa)'],a:[String(g),`${h}:${String(m).padStart(2,'0')}`,String(v)],k:['int','time','int']}; },
+    ()=>{ const tel=String(rnd(100,999))+String(rnd(10,99))+String(rnd(10,99)); const h1=rnd(7,10), h2=rnd(16,19); return {say:`Sie haben die Praxis Dr. Weber erreicht. Wir sind von Montag bis Freitag von ${deNum(h1)} bis ${deNum(h2)} Uhr für Sie da. In dringenden Fällen rufen Sie bitte ${tel.split('').map(d=>Z1[+d]).join(' ')} an.`,q:['Ochiladi (soat)','Yopiladi (soat)','Telefon'],a:[String(h1),String(h2),tel],k:['int','int','digits']}; },
+    ()=>{ const p1=rnd(2,9), c1=pick([49,99,79,29]), pr=rnd(10,50), f=rnd(1,3); return {say:`Liebe Kunden, heute im Angebot: Ein Kilo Äpfel für nur ${deNum(p1)} Euro ${deNum(c1)}. Alle T-Shirts sind ${deNum(pr)} Prozent reduziert. Unser Café finden Sie im ${['ersten','zweiten','dritten'][f-1]} Stock.`,q:['Olma narxi (€)','Chegirma (%)','Qavat'],a:[`${p1},${c1}`,String(pr),String(f)],k:['price','int','int']}; },
+    ()=>{ const fl=String(rnd(100,999)), gate=rnd(1,40), h=rnd(6,22), m=pick([5,10,15,20,25,35,40,45,50,55]); return {say:`Letzter Aufruf für Flug L H ${fl.split('').map(d=>Z1[+d]).join(' ')} nach Wien. Bitte begeben Sie sich sofort zu Gate ${deNum(gate)}. Das Boarding endet um ${deNum(h)} Uhr ${deNum(m)}.`,q:['Reys raqami','Gate','Soat (hh:mm)'],a:[fl,String(gate),`${h}:${String(m).padStart(2,'0')}`],k:['digits','int','time']}; },
+    ()=>{ const d=rnd(1,28), mo=rnd(0,11), y=rnd(1960,2005), k=rnd(2,6); return {say:`Ich bin am ${deOrd(d)} ${MONATE[mo]} ${deYear(y)} geboren und habe ${deNum(k)} Geschwister.`,q:['Kun.oy','Yil','Aka-uka/opa-singillar'],a:[`${d}.${mo+1}`,String(y),String(k)],k:['date','int','int']}; },
+    ()=>{ const qm=rnd(45,120), z=rnd(2,5), mi=rnd(450,1500), nk=rnd(80,300); return {say:`Die Wohnung hat ${deNum(qm)} Quadratmeter und ${deNum(z)} Zimmer. Die Miete beträgt ${deNum(mi)} Euro plus ${deNum(nk)} Euro Nebenkosten.`,q:['m²','Xonalar','Ijara (€)','Kommunal (€)'],a:[String(qm),String(z),String(mi),String(nk)],k:['int','int','int','int']}; }
+   ]; return pick(T)(); }}
+};
+function zMatch(g,a,k){ g=String(g).trim(); if(!g) return false;
+  if(k==='int') return g.replace(/[\s.']/g,'').replace(/^0+(?=\d)/,'')===a;
+  if(k==='digits') return g.replace(/\D/g,'')===a;
+  if(k==='price'){ let x=g.replace(/[€\s]|euro/gi,'').replace('.',','); if(!x.includes(',')) x+=',00'; const [e,c]=x.split(','); const [ae,ac]=a.split(','); return +e===+ae && (c||'').padEnd(2,'0').slice(0,2)===ac; }
+  if(k==='date'){ const m=g.match(/^(\d{1,2})\D+(\d{1,2})\D*$/); if(!m) return false; const [ad,am]=a.split('.'); return +m[1]===+ad && +m[2]===+am; }
+  if(k==='time'||k==='time12'){ const m=g.match(/^(\d{1,2})(?:\D+(\d{1,2}))?\D*$/); if(!m) return false; const h=+m[1], mi=+(m[2]||0); const [ah,am]=a.split(':').map(Number);
+    if(mi!==am) return false; return k==='time'? h===ah : (h%12)===(ah%12); }
+  return g===a; }
+function renderZahlen(){
+  markNav('zahlen'); ST.num=ST.num||{}; const S=ST.num;
+  let mode=(()=>{ try{ return localStorage.getItem('b1_zmode')||'klein'; }catch(e){ return 'klein'; } })(); if(!ZMODES[mode]) mode='klein';
+  let rate=+(localStorage.getItem('b1_zrate')||0.9); let cur=null, tries=0, streak=0, shown=false;
+  const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAM%253D';
+  $('#main').innerHTML=`<div class="wrap" style="max-width:860px"><h1>🔢 Raqamlarni eshitib tushunish</h1>
+  <p class="uz">telc va Goethe Hören'da eng ko'p ball raqamlarda yo'qotiladi: soat, narx, telefon, sana. Bu yerda ovozni eshitasiz va <b>raqam bilan</b> yozasiz. Sekin boshlang, keyin tezlikni oshiring.</p>
+  <div class="ztabs">${Object.entries(ZMODES).map(([k,m])=>`<button class="pill ${k===mode?'on':''}" data-zm="${k}">${m.t}</button>`).join('')}</div>
+  <div class="card zcard"><div class="zhead"><div><b id="zmt"></b><div class="uz" id="zmd" style="font-size:.9rem"></div></div>
+    <div class="zstat"><span>🔥 <b id="zstreak">0</b></span><span>✓ <b id="zok">0</b>/<b id="zall">0</b></span></div></div>
+    <div class="zplay"><button class="btn big" data-z="play">🔊 Eshitish</button><button class="btn ghost" data-z="slow">🐢 Sekin</button>
+      <label class="uz" style="display:flex;align-items:center;gap:6px">Tezlik <select id="zrate">${[[.7,'0.7 sekin'],[.9,'0.9 normal'],[1.05,'1.05 tez'],[1.2,'1.2 imtihon+']].map(([v,l])=>`<option value="${v}" ${+v===rate?'selected':''}>${l}</option>`).join('')}</select></label></div>
+    <div id="zin"></div>
+    <div class="exr-actions"><button class="btn" data-z="check">Tekshirish ↵</button><button class="btn ghost" data-z="show">Javobni ko'rish</button><button class="btn ghost" data-z="next">Keyingi →</button></div>
+    <div id="zfb"></div></div>
+  <div class="card"><h3 style="margin-top:0">💡 Nemischa raqamlarning hiylasi</h3>
+  <ul class="uz"><li><b>Birlik oldin, o'nlik keyin:</b> <span class="de">fünfundzwanzig</span> = besh-va-yigirma = <b>25</b>. Eshitganda avval birlikni yozib qo'ying, keyin o'nlikni <b>chap tomonga</b> qo'shing.</li>
+  <li><b>-zehn va -zig farqi:</b> <span class="de">vierzehn</span> (14) — oxiri „-tseyn"; <span class="de">vierzig</span> (40) — oxiri „-tsix". 13/30, 16/60, 17/70 eng ko'p adashtiriladi.</li>
+  <li><b>„zwo" = 2:</b> telefonda va e'lonlarda <span class="de">zwei</span> o'rniga ko'pincha <span class="de">zwo</span> deyiladi (drei bilan adashmasligi uchun).</li>
+  <li><b>Yillar:</b> <span class="de">neunzehnhundertachtundneunzig</span> = 19-yuz-98 = 1998; 2000 dan keyin oddiy son: <span class="de">zweitausendvierundzwanzig</span>.</li>
+  <li><b>Soat:</b> <span class="de">halb vier</span> = 3:30 (to'rtning yarmi!), <span class="de">Viertel vor vier</span> = 3:45, <span class="de">fünf vor halb vier</span> = 3:25.</li>
+  <li><b>Narx:</b> <span class="de">zwölf Euro neunundneunzig</span> = 12,99 €. Nemischa vergul — kasr, nuqta — minglik: 1.250 = ming ikki yuz ellik.</li></ul></div>
+  <div class="card"><h3 style="margin-top:0">📺 YouTube mashqlari</h3><p class="uz">Eng ko'p ko'rilganlari bo'yicha ochiladi. Video ko'rayotganda raqamlarni qog'ozga yozib, keyin tekshiring.</p>
+  <div class="exr-actions">${[['Zahlen hören Deutsch Übung','🔢 Raqamlarni eshitish mashqi'],['Deutsch Hörverstehen Zahlen Uhrzeit Preise','🕒 Soat va narxlar'],['Telefonnummern hören Deutsch','📞 Telefon raqamlari'],['Durchsagen Bahnhof Deutsch Hören B1','🚉 Vokzal e\'lonlari (telc Hören)'],['немецкие числа на слух упражнение','🇷🇺 Ruscha: sonlarni eshitish'],['nemis tili sonlar','🇺🇿 O\'zbekcha: sonlar']].map(([q,l])=>`<a class="btn small ghost" href="${yt(q)}" target="_blank" rel="noopener">${l}</a>`).join('')}</div></div>
+  <div class="card"><h3 style="margin-top:0">📊 Qaysi turda qanchalik</h3><div id="zst"></div></div></div>`;
+  const statHtml=()=>Object.entries(ZMODES).map(([k,m])=>{ const s=S[k]||{ok:0,all:0}; const p=s.all?Math.round(s.ok/s.all*100):0; return `<div class="zrow"><span>${m.t}</span><div class="pbar"><i style="width:${p}%"></i></div><b>${s.all?p+'%':'—'}</b><span class="uz">${s.ok}/${s.all}</span></div>`; }).join('');
+  const upd=()=>{ const m=ZMODES[mode]; $('#zmt').textContent=m.t; $('#zmd').textContent=m.d; const s=S[mode]||{ok:0,all:0}; $('#zok').textContent=s.ok; $('#zall').textContent=s.all; $('#zstreak').textContent=streak; $('#zst').innerHTML=statHtml(); };
+  const say=r=>Reader.speak(cur.say,r||rate);
+  const next=()=>{ cur=ZMODES[mode].gen(); tries=0; shown=false; $('#zfb').innerHTML='';
+    const qs=cur.q||['Raqam']; $('#zin').innerHTML=qs.map((q,i)=>`<label class="zf"><span class="uz">${esc(q)}</span><input inputmode="text" autocomplete="off" data-i="${i}" placeholder="${esc(cur.multi?'':(cur.fmt||'raqam'))}"></label>`).join('');
+    const f=$('#zin input'); if(f) f.focus(); upd(); setTimeout(()=>say(),250); };
+  const check=()=>{ const ins=$$('#zin input'); const A=Array.isArray(cur.a)?cur.a:[cur.a]; let all=true;
+    ins.forEach((inp,i)=>{ const ok=zMatch(inp.value,A[i],Array.isArray(cur.k)?cur.k[i]:cur.k); inp.classList.toggle('ok',ok); inp.classList.toggle('bad',!ok&&inp.value.trim()!==''); if(!ok) all=false; });
+    tries++; const s=S[mode]=S[mode]||{ok:0,all:0};
+    if(all){ if(tries===1&&!shown){ s.ok++; streak++; } s.all++; save();
+      $('#zfb').innerHTML=`<div class="note ok">✓ To'g'ri! <span class="de">${esc(cur.say)}</span> = <b>${esc(A.join(' · '))}</b></div>`; setTimeout(next,1400); }
+    else { if(tries===1){ streak=0; } if(tries>=2&&!shown){ s.all++; save(); reveal(); } else $('#zfb').innerHTML=`<div class="note bad">Yana bir eshiting 🔊 — ${tries===1?'keyingi urinishda to\'g\'ri javob ko\'rsatiladi.':''}</div>`; }
+    upd(); };
+  const reveal=()=>{ shown=true; const A=Array.isArray(cur.a)?cur.a:[cur.a]; $('#zfb').innerHTML=`<div class="note">Javob: <b>${esc(A.join(' · '))}</b><br><span class="de">${esc(cur.say)}</span> <button class="iconbtn" data-z="slow">🐢</button></div>`;
+    if(!cur.multi){ ST.rev['z:'+mode+':'+A[0]]={f:'🔊 Eshitib raqam bilan yozing',b:A[0],say:cur.say,src:'',box:0,due:Date.now()}; save(); } };
+  $('#main').onclick=e=>{ const zm=e.target.closest('[data-zm]'); if(zm){ mode=zm.dataset.zm; try{ localStorage.setItem('b1_zmode',mode); }catch(err){} $$('[data-zm]').forEach(b=>b.classList.toggle('on',b===zm)); streak=0; next(); return; }
+    const z=e.target.closest('[data-z]'); if(!z) return; const a=z.dataset.z;
+    if(a==='play') say(); else if(a==='slow') say(0.65); else if(a==='check') check(); else if(a==='next'){ if(!shown&&tries===0){ streak=0; } next(); } else if(a==='show'){ if(!shown){ const s=S[mode]=S[mode]||{ok:0,all:0}; s.all++; streak=0; save(); } reveal(); upd(); } };
+  $('#main').onkeydown=e=>{ if(e.key==='Enter'&&e.target.matches('#zin input')){ e.preventDefault(); const ins=$$('#zin input'); const i=ins.indexOf(e.target); if(i<ins.length-1&&!e.target.value) return; if(i<ins.length-1&&!ins[i+1].value) ins[i+1].focus(); else check(); } };
+  $('#zrate').onchange=e=>{ rate=+e.target.value; try{ localStorage.setItem('b1_zrate',rate); }catch(err){} };
+  next();
+}
+
 /* ---------- Router ---------- */
 function route(){
-  Reader.closePop(); if(window.speechSynthesis) speechSynthesis.cancel(); $('#main').onclick=null;
+  Reader.closePop(); if(window.speechSynthesis) speechSynthesis.cancel(); $('#main').onclick=null; $('#main').onkeydown=null;
   if($('#side').classList.contains('open')) setMenu(false,true);
   // Marshrutlar faqat oddiy #nom: #home, #plan, #k3, #k3-grammar, #k3-all--k3-s2, #tables, #words, #pages, #sozlamalar
   $('#main').classList.remove('hue'); $('#main').style.removeProperty('--hue');
@@ -570,6 +672,7 @@ function route(){
   else if(h==='pages') renderPages();
   else if(h==='sozlamalar') renderSettings();
   else if(h==='takror') renderReview();
+  else if(h==='zahlen') renderZahlen();
   else if(h==='imtihon') renderExam();
   else renderHome();
   if(s){ setTimeout(()=>{ const el=document.getElementById(s); if(el){ el.scrollIntoView({block:'start'}); el.style.outline='3px solid var(--warn)'; setTimeout(()=>el.style.outline='',1800);} },60); }
