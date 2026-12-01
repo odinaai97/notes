@@ -141,6 +141,10 @@ function evalSentencesBatch(items, topic=''){
   const list=items.map((x,i)=>`${i+1}. So'z: "${x.word}" (${x.uz}) — Gap: "${x.sentence}"`).join('\n');
   return call([{text:`O'quvchi har bir so'z bilan bittadan nemischa gap tuzdi${topic?` (mavzu: ${topic})`:''}:\n${list}\n\nHar bir gapni tekshiring: so'z to'g'ri ma'noda ishlatilganmi, grammatika (artikl, kelishik, fe'l shakli va o'rni, qo'shimchalar), gap tabiiymi.\nJSON massiv qaytaring, tartib saqlansin: [{"n":1, "score":0-10, "ok":true/false, "corrected":"to'g'ri varianti (agar to'g'ri bo'lsa o'zi)", "why":"qisqa tushuntirish o'zbekcha (1-2 gap)"}]`}],{json:true,temperature:.2});
 }
+function checkFree(lines, topic=''){
+  const list=lines.map((x,i)=>`${i+1}. "${x}"`).join('\n');
+  return call([{text:`O'quvchi o'zi tanlagan so'zlar bilan nemischa gaplar yozdi${topic?` (bob mavzusi: ${topic})`:''}:\n${list}\n\nHar bir gapni B1 darajasida tekshiring: grammatika (artikl, kelishik, fe'l shakli va o'rni, qo'shimchalar), so'zlar to'g'ri ma'noda ishlatilganmi, gap tabiiymi.\nJSON massiv qaytaring, tartib saqlansin: [{"n":1, "ok":true/false, "score":0-10, "corrected":"to'g'ri varianti (to'g'ri bo'lsa o'zi)", "why":"o'zbekcha qisqa izoh (1-2 gap): xato bo'lsa — qaysi qoida; to'g'ri bo'lsa — qanday qilib yanada tabiiy aytish mumkin"}]`}],{json:true,temperature:.2});
+}
 function evalSpeaking(task, audioB64, mime){
   return call([
     {inline_data:{mime_type:mime,data:audioB64}},
@@ -162,6 +166,6 @@ function checkTranslation(uz, de, model){
   return call([{text:`O'zbekcha gap: "${uz}"\nO'quvchining nemischa tarjimasi: "${de}"\nNamunaviy javob: "${model}"\nTarjima to'g'rimi? Ma'no va grammatikani tekshiring (namunadan farq qilsa ham to'g'ri bo'lishi mumkin).\nJSON: {"ok":true/false, "score":0-10, "corrected":"...", "why":"o'zbekcha qisqa izoh"}`}],{json:true,temperature:.2});
 }
 window.Gemini={key,model,call,inArtifact:()=>IN_ART,hasClaude:()=>!!sampleFn,ready:()=>!!sampleFn||(!IN_ART&&(!!key()||!!oaiKey())),provider:()=>sampleFn?'Claude':(!IN_ART&&oaiKey())?'ChatGPT':(!IN_ART&&key())?'Gemini':'',
-  oaiKey,oaiModel,OAI_MODELS,setOaiKey:k=>localStorage.setItem(LS_OAI,k.trim()),setOaiModel:m=>localStorage.setItem(LS_OAI_MODEL,m),oaiVoice:()=>{try{return localStorage.getItem(LS_OAI_VOICE)==='1';}catch(e){return false;}},setOaiVoice:v=>localStorage.setItem(LS_OAI_VOICE,v?'1':'0'),listModels,evalWriting,evalSentence,evalSentencesBatch,checkTranslation,evalSpeaking,evalSpeakingText,explainWord,explainSentence,ask,
+  oaiKey,oaiModel,OAI_MODELS,setOaiKey:k=>localStorage.setItem(LS_OAI,k.trim()),setOaiModel:m=>localStorage.setItem(LS_OAI_MODEL,m),oaiVoice:()=>{try{return localStorage.getItem(LS_OAI_VOICE)==='1';}catch(e){return false;}},setOaiVoice:v=>localStorage.setItem(LS_OAI_VOICE,v?'1':'0'),listModels,evalWriting,evalSentence,evalSentencesBatch,checkFree,checkTranslation,evalSpeaking,evalSpeakingText,explainWord,explainSentence,ask,
   setKey:k=>localStorage.setItem(LS_KEY,k.trim()), setModel:m=>localStorage.setItem(LS_MODEL,m), DEFAULT_MODELS};
 })();

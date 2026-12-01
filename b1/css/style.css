@@ -468,3 +468,14 @@ h1,h2{letter-spacing:-.01em}
 .bookpane .bp-img img{transition:width .15s}
 .vbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:var(--bg2)}
 .vbox .vid{margin:6px 0}
+/* So'zlar: misollar va yashirish */
+.words .wex{margin-top:6px;border-top:1px dashed var(--line);padding-top:6px;display:grid;gap:5px}
+.words .wx .de{font-size:.92rem;line-height:1.4;cursor:pointer}
+.words .wx .wu{font-size:.84rem;font-style:italic}
+.words .wd[data-say]{cursor:pointer}
+.words.hideuz .wu{visibility:hidden}
+.words .wcard{cursor:default}
+.wfr{padding:9px 12px;border-radius:10px;margin:8px 0;border:1px solid var(--line)}
+.wfr.ok{background:var(--ok-bg)} .wfr.bad{background:var(--bad-bg)}
+.wfr ins{color:var(--ok);text-decoration:none;font-weight:600}
+.words .wx .de{color:var(--text)!important;font-family:inherit}

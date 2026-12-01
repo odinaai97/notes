@@ -10,6 +10,7 @@ const ST_KEY='b1_state';
 let ST; try{ ST=JSON.parse(localStorage.getItem(ST_KEY)||'{}'); }catch(e){ ST={}; }
 ST.done=ST.done||{}; ST.ans=ST.ans||{}; ST.ai=ST.ai||{}; ST.days=ST.days||{}; ST.rev=ST.rev||{};
 if(ST.pv!==2){ ST.days={}; ST.pv=2; }
+if(!ST.wv){ Object.keys(ST.ans).forEach(k=>{ if(/^w\d+#/.test(k)) delete ST.ans[k]; }); Object.keys(ST.ai).forEach(k=>{ if(/^ws\d+$/.test(k)) delete ST.ai[k]; }); ST.wv=1; }
 let saveT; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ ST._ts=Date.now(); try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); if(window.SYNC) SYNC.schedule(); }catch(e){ toast('Xotira to\'ldi — eski AI natijalarini sozlamalardan tozalang'); } },150); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 
@@ -322,34 +323,39 @@ function pagesTab(c){
 
 /* ---------- So'zlar ---------- */
 function wordsTab(n){
-  const c=CH[n]; const ws=c.words||[];
-  let h=`<div class="card"><h2 style="margin-top:0">🔤 Lernwortschatz — ${ws.length} ta so'z</h2><p class="uz">Übungsbuch oxiridagi so'zlar ro'yxati. Kartani bossangiz — talaffuzini eshitasiz. Pastda har bir so'z bilan gap tuzing va AI ga tekshirtiring.</p>
-  <div class="exr-actions" style="margin-bottom:10px"><button class="btn small ghost" data-act="hideuz">O'zbekchasini yashirish / ko'rsatish</button><button class="btn small ghost" data-act="shuffle">Aralashtirish</button></div>
-  <div class="words">${ws.map(([de,uz],i)=>{ const g=(de.match(/^(der|die|das)\s/)||[])[1]; const cls={der:'m',die:'f',das:'n'}[g]||''; return `<div class="wcard ${cls} ${ST.ans['w'+n+'#'+i]&&ST.ai['ws'+n]&&ST.ai['ws'+n][i]&&ST.ai['ws'+n][i].ok?'done':''}" data-i="${i}"><div class="wd">${esc(de)}</div><div class="wu">${esc(uz)}</div></div>`; }).join('')}</div></div>
-  <div class="card"><h2 style="margin-top:0">✍️ Har bir so'z bilan gap tuzing</h2><p class="uz">Gapni yozing → "Tekshirish" ni bosing. AI 10 tadan to'plab tekshiradi (bepul limitni tejash uchun). Natijalar saqlanib qoladi.</p>
-  <div class="exr-actions"><button class="btn" data-act="checkall">🤖 Yozilganlarni tekshirish</button><span class="score"></span></div><div id="wsl">${ws.map(([de,uz],i)=>{ const r=(ST.ai['ws'+n]||{})[i]; return `<div class="wsent" data-i="${i}"><div><div class="wd">${esc(de)}</div><div class="uz">${esc(uz)}</div></div><input data-ws="${i}" value="${esc(ST.ans['w'+n+'#'+i]||'')}" placeholder="Gap tuzing…"><div class="fb">${r?wsFb(r):''}</div></div>`; }).join('')}</div></div>`;
+  const c=CH[n]; const ws=c.words||[]; const EX=(window.WEX||{})[n]||[];
+  const hid=(()=>{ try{ return localStorage.getItem('b1_hideuz')==='1'; }catch(e){ return false; } })();
+  let h=`<div class="card"><h2 style="margin-top:0">🔤 Lernwortschatz — ${ws.length} ta so'z</h2><p class="uz">Har bir so'z ostida B1 grammatikasi asosida 2 ta misol gap. So'zni yoki gapni bossangiz — o'qib beradi.</p>
+  <div class="exr-actions" style="margin-bottom:10px"><button class="btn small ghost" data-act="hideuz">${hid?'O\'zbekchasini ko\'rsatish':'O\'zbekchasini yashirish'}</button><button class="btn small ghost" data-act="shuffle">Aralashtirish</button></div>
+  <div class="words ${hid?'hideuz':''}">${ws.map(([de,uz],i)=>{ const g=(de.match(/^(der|die|das)\s/)||[])[1]; const cls={der:'m',die:'f',das:'n'}[g]||''; const e=EX[i]||[];
+    return `<div class="wcard ${cls}" data-i="${i}"><div class="wd" data-say="${esc(de.replace(/\(.*?\)/g,'').split(',')[0].replace(/\|/g,''))}">${esc(de)}</div><div class="wu">${esc(uz)}</div>${e.length?`<div class="wex">${[0,2].filter(k=>e[k]).map(k=>`<div class="wx"><div class="de" data-say="${esc(e[k])}">${esc(e[k])}</div><div class="wu">${esc(e[k+1]||'')}</div></div>`).join('')}</div>`:''}</div>`; }).join('')}</div></div>
+  <div class="card"><h2 style="margin-top:0">✍️ Gap yozing</h2><p class="uz">Yoqtirgan va yodlagan so'zlaringiz bilan gaplar yozing — <b>har bir gapni yangi qatordan</b>. "Tekshirish" ni bosing: AI har bir gapni tekshiradi, xatoni tushuntiradi.</p>
+  <textarea id="wfree" placeholder="Masalan: Obwohl ich wenig Zeit habe, lerne ich jeden Tag neue Wörter." style="min-height:130px">${esc(ST.ans['wf'+n]||'')}</textarea>
+  <div class="exr-actions"><button class="btn" data-act="wcheck">🤖 Tekshirish</button><button class="btn small ghost" data-act="wclear">Tozalash</button><span class="score"></span></div>
+  <div id="wres">${wfHist(n)}</div></div>`;
   return h;
 }
-function wsFb(r){ return `<span style="color:${r.ok?'var(--ok)':'var(--bad)'};font-weight:700">${r.ok?'✓':'✗'} ${r.score!=null?r.score+'/10':''}</span> ${r.ok&&r.corrected?'':`<span class="de">${esc(r.corrected||'')}</span>`} <span class="uz">${esc(r.why||'')}</span>`; }
+function wfHist(n){ const L=ST.ai['wf'+n]||[]; return L.slice().reverse().map(x=>`<div class="wfr ${x.ok?'ok':'bad'}"><div class="de"><b>${x.ok?'✓':'✗'}</b> ${esc(x.s)} ${x.score!=null?`<span class="chip">${x.score}/10</span>`:''}</div>${!x.ok&&x.corrected?`<div class="de">→ <ins>${esc(x.corrected)}</ins></div>`:''}<div class="uz">${esc(x.why||'')}</div></div>`).join(''); }
 function bindWordsTab(n){
   const c=CH[n]; const root=$('#main');
-  $$('.wcard',root).forEach(el=>el.onclick=()=>{ const de=c.words[+el.dataset.i][0].replace(/\(.*?\)/g,'').split(',')[0].replace(/\|/g,''); Reader.speak(de); });
-  $$('input[data-ws]',root).forEach(inp=>inp.addEventListener('input',()=>{ ST.ans['w'+n+'#'+inp.dataset.ws]=inp.value; save(); }));
-  root.addEventListener('click',async e=>{ const a=e.target.dataset.act;
-    if(a==='hideuz') $$('.wcard .wu',root).forEach(x=>x.style.visibility=x.style.visibility==='hidden'?'visible':'hidden');
+  const ta=$('#wfree',root); ta.addEventListener('input',()=>{ ST.ans['wf'+n]=ta.value; save(); });
+  root.onclick=async e=>{
+    const sy=e.target.closest('[data-say]'); if(sy){ Reader.speak(sy.dataset.say); return; }
+    const a=e.target.dataset.act;
+    if(a==='hideuz'){ const g=$('.words',root); const on=!g.classList.contains('hideuz'); g.classList.toggle('hideuz',on); try{ localStorage.setItem('b1_hideuz',on?'1':'0'); }catch(err){} e.target.textContent=on?'O\'zbekchasini ko\'rsatish':'O\'zbekchasini yashirish'; }
     if(a==='shuffle'){ const g=$('.words',root); [...g.children].sort(()=>Math.random()-.5).forEach(x=>g.appendChild(x)); }
-    if(a==='checkall'){ const res=ST.ai['ws'+n]=ST.ai['ws'+n]||{}; const todo=$$('input[data-ws]',root).filter(i=>i.value.trim()&&(!res[i.dataset.ws]||res[i.dataset.ws]._s!==i.value));
-      const sc=$('.score',e.target.parentElement); if(!todo.length){ sc.textContent='Yangi gap yo\'q.'; return; }
-      e.target.disabled=true;
-      try{ for(let k=0;k<todo.length;k+=10){ const part=todo.slice(k,k+10); sc.innerHTML=`<span class="spinner"></span> ${k+part.length}/${todo.length} tekshirilmoqda…`;
-          const r=await Gemini.evalSentencesBatch(part.map(i=>({word:c.words[+i.dataset.ws][0],uz:c.words[+i.dataset.ws][1],sentence:i.value})),c.title);
-          const arr=Array.isArray(r)?r:(r.items||r.results||[]);
-          part.forEach((inp,j)=>{ const x=arr[j]; if(!x) return; x._s=inp.value; res[inp.dataset.ws]=x; inp.closest('.wsent').querySelector('.fb').innerHTML=wsFb(x); });
-          save(); }
-        const vals=Object.values(res); sc.textContent=`Tayyor ✓ — o'rtacha ${ (vals.reduce((a,b)=>a+(+b.score||0),0)/vals.length).toFixed(1)}/10`; markDone('k'+n+'-words',true);
-      }catch(err){ sc.innerHTML=''; e.target.insertAdjacentHTML('afterend',errMsg(err)); }
+    if(a==='wclear'){ ta.value=''; ST.ans['wf'+n]=''; save(); }
+    if(a==='wcheck'){ const lines=ta.value.split('\n').map(x=>x.trim()).filter(x=>x.length>2); const sc=$('.score',e.target.parentElement);
+      if(!lines.length){ sc.textContent='Avval gap yozing.'; return; }
+      e.target.disabled=true; const L=ST.ai['wf'+n]=ST.ai['wf'+n]||[];
+      try{ for(let k=0;k<lines.length;k+=10){ const part=lines.slice(k,k+10); sc.innerHTML=`<span class="spinner"></span> ${k+part.length}/${lines.length} tekshirilmoqda…`;
+          const r=await Gemini.checkFree(part,c.title); const arr=Array.isArray(r)?r:(r.items||r.results||[]);
+          part.forEach((s0,j)=>{ const x=arr[j]||{}; L.push({s:s0,ok:!!x.ok,score:x.score,corrected:x.corrected,why:x.why}); }); }
+        if(L.length>60) L.splice(0,L.length-60);
+        ta.value=''; ST.ans['wf'+n]=''; save(); $('#wres',root).innerHTML=wfHist(n); sc.textContent='Tayyor ✓'; markDone('k'+n+'-words',true);
+      }catch(err){ sc.innerHTML=''; $('#wres',root).insertAdjacentHTML('afterbegin',errMsg(err)); }
       e.target.disabled=false; }
-  });
+  };
 }
 
 /* ---------- Kunlik reja ---------- */
