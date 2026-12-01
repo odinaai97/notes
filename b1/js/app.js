@@ -8,8 +8,9 @@ const NUMS=Object.keys(CH).map(Number).sort((a,b)=>a-b);
 /* ---------- Holat (localStorage) ---------- */
 const ST_KEY='b1_state';
 let ST; try{ ST=JSON.parse(localStorage.getItem(ST_KEY)||'{}'); }catch(e){ ST={}; }
-ST.done=ST.done||{}; ST.ans=ST.ans||{}; ST.ai=ST.ai||{}; ST.days=ST.days||{};
-let saveT; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); }catch(e){ toast('Xotira to\'ldi — eski AI natijalarini sozlamalardan tozalang'); } },150); }
+ST.done=ST.done||{}; ST.ans=ST.ans||{}; ST.ai=ST.ai||{}; ST.days=ST.days||{}; ST.rev=ST.rev||{};
+if(ST.pv!==2){ ST.days={}; ST.pv=2; }
+let saveT; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ ST._ts=Date.now(); try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); if(window.SYNC) SYNC.schedule(); }catch(e){ toast('Xotira to\'ldi — eski AI natijalarini sozlamalardan tozalang'); } },150); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 
 /* ---------- Mavzu ---------- */
@@ -63,7 +64,7 @@ function renderNav(){
   <a href="#home" data-r="home">🏠 Bosh sahifa</a><a href="#plan" data-r="plan">📅 Kunlik reja</a>
   <div class="grp">Netzwerk neu B1 — boblar</div>`;
   NUMS.forEach(n=>{ const c=CH[n]; h+=`<a href="#k${n}" data-r="k${n}" class="hue" style="--hue:${HUE(n)}"><span class="num">${n}</span><span>${esc(c.title)}</span><span class="pbar"><i style="width:${chProgress(n)}%"></i></span></a>`; });
-  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
+  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
   $('#side').innerHTML=h;
 }
 function markNav(r){ $$('#side .nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r)); }
@@ -78,7 +79,7 @@ function exHtml(ex,id){
   } else if(ex.t==='mc'){
     ex.items.forEach((it,i)=>{ h+=`<div class="exr-q" style="display:block"><div><span class="qn">${i+1}.</span> ${esc(it.q)}</div>${it.o.map((o,j)=>`<label class="mc-opt" data-i="${i}" data-j="${j}">${esc(o)}</label>`).join('')}<div class="sol" style="font-size:.88rem">${it.why?esc(it.why):''}</div></div>`; });
   } else if(ex.t==='order'||ex.t==='trans'||ex.t==='form'){
-    ex.items.forEach((it,i)=>{ const q= ex.t==='order'? `<span class="de" style="color:var(--muted)">${esc(it.w)}</span>` : ex.t==='trans'? `<span class="uz" style="font-size:1em">${esc(it.uz)}</span>` : `<span>${esc(it.q)}</span>`;
+    ex.items.forEach((it,i)=>{ const q= ex.t==='order'? `<span class="de" style="color:var(--muted)">${esc(it.w)}</span>` : ex.t==='trans'? `<span class="uz" style="font-size:1em">${esc(it.uz)}</span>` : it.audio? `<button class="iconbtn" data-say="${esc(it.audio)}">🔊 Eshitish</button> <button class="iconbtn" data-say="${esc(it.audio)}" data-slow="1">🐢 Sekin</button>` : `<span>${esc(it.q)}</span>`;
       h+=`<div class="exr-q" style="display:block"><div><span class="qn">${i+1}.</span> ${q}</div><input data-k="0" data-a="${esc(it.a)}" data-mode="${ex.t}" style="width:100%;margin-top:6px" autocomplete="off" spellcheck="false"><div class="sol">✓ ${esc(it.a.split('||')[0])}</div></div>`; });
   } else if(ex.t==='match'){
     const right=ex.items.map((x,i)=>({t:x[1],i})).sort(()=>Math.random()-.5);
@@ -91,16 +92,19 @@ function bindEx(root,ex,id){
   const box=$(`.exr[data-ex="${id}"]`,root); if(!box) return;
   const saved=ST.ans[id]||{};
   $$('input,select',box).forEach((inp,i)=>{ inp.dataset.n=i; if(saved[i]!=null) inp.value=saved[i]; inp.addEventListener('input',()=>{ (ST.ans[id]=ST.ans[id]||{})[i]=inp.value; inp.classList.remove('ok','bad'); save(); }); inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ const all=$$('input',box); const nx=all[all.indexOf(inp)+1]; if(nx) nx.focus(); else check(); } }); });
-  if(ex.t==='mc'){ $$('.mc-opt',box).forEach(l=>{ l.onclick=()=>{ const it=ex.items[+l.dataset.i]; $$(`.mc-opt[data-i="${l.dataset.i}"]`,box).forEach(x=>x.classList.remove('ok','bad')); l.classList.add(+l.dataset.j===it.a?'ok':'bad'); if(+l.dataset.j!==it.a) $(`.mc-opt[data-i="${l.dataset.i}"][data-j="${it.a}"]`,box).classList.add('ok'); l.closest('.exr-q').querySelector('.sol').style.display='block'; }; }); }
+  if(ex.t==='mc'){ $$('.mc-opt',box).forEach(l=>{ l.onclick=()=>{ const it=ex.items[+l.dataset.i]; $$(`.mc-opt[data-i="${l.dataset.i}"]`,box).forEach(x=>x.classList.remove('ok','bad')); l.classList.add(+l.dataset.j===it.a?'ok':'bad'); if(+l.dataset.j!==it.a){ ST.rev['m:'+id+':mc'+l.dataset.i]={f:it.q,b:it.o[it.a],w:it.o[+l.dataset.j],src:id.replace(/#.*/,''),box:0,due:Date.now()}; save(); } if(+l.dataset.j!==it.a) $(`.mc-opt[data-i="${l.dataset.i}"][data-j="${it.a}"]`,box).classList.add('ok'); l.closest('.exr-q').querySelector('.sol').style.display='block'; }; }); }
   const check=()=>{ let ok=0,tot=0;
     $$('input,select',box).forEach(inp=>{ tot++; const v=inp.value; let good=false;
       if(inp.tagName==='SELECT') good=v===inp.dataset.a;
-      else { const alts=inp.dataset.a.split(inp.dataset.mode?'||':'|'); good=alts.some(a=>norm(a)===norm(v)); }
-      inp.classList.toggle('ok',good); inp.classList.toggle('bad',!good&&v!==''); if(good) ok++; });
+      else { const alts=inp.dataset.a.split(inp.dataset.mode?'||':'|'); good=alts.some(a=>norm(a)===norm(v));
+        const nx=inp.nextElementSibling&&inp.nextElementSibling.classList.contains('near')?inp.nextElementSibling:null; if(nx) nx.remove(); inp.classList.remove('nearly');
+        if(!good&&v.trim()){ const hint=nearHint(alts,v); if(hint){ inp.classList.add('nearly'); inp.insertAdjacentHTML('afterend',`<span class="near">${hint}</span>`); } } }
+      inp.classList.toggle('ok',good); inp.classList.toggle('bad',!good&&v!==''); if(good) ok++;
+      if(!good&&v.trim()) logMistake(id,inp); });
     $('.score',box).textContent= tot? `${ok} / ${tot} to'g'ri ${ok===tot?'🎉':''}`:'';
     if(tot&&ok===tot){ markDone(id.replace(/#.*/,''),true); }
   };
-  box.addEventListener('click',async e=>{ const a=e.target.dataset.act; if(!a) return;
+  box.addEventListener('click',async e=>{ const sb=e.target.closest('[data-say]'); if(sb){ Reader.speak(sb.dataset.say, sb.dataset.slow?0.65:undefined); return; } const a=e.target.dataset.act; if(!a) return;
     if(a==='check') check();
     if(a==='show') box.classList.toggle('show');
     if(a==='reset'){ ST.ans[id]={}; save(); $$('input,select',box).forEach(i=>{i.value='';i.classList.remove('ok','bad');}); $('.score',box).textContent=''; }
@@ -113,6 +117,29 @@ function bindEx(root,ex,id){
   });
 }
 function errMsg(e){ return e.message==='NOKEY' ? (Gemini.inArtifact()?`<div class="note warn">AI hali ulanmagan. Bir necha soniyadan keyin qayta bosing yoki sahifani yangilang.</div>`:`<div class="note warn">AI kaliti kiritilmagan. <a href="#sozlamalar">Sozlamalar</a> sahifasida ChatGPT yoki bepul Gemini kalitini qo'shing.</div>`) : `<div class="note bad">${esc(e.message)}</div>`; }
+
+/* ---------- Yumshoq tekshiruv ---------- */
+function lev(a,b){ if(a===b) return 0; const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+const deU=s=>s.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u');
+const ARTS=/\b(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines)\b/g;
+function nearHint(alts,v){ const nv=norm(v);
+  for(const a of alts){ const na=norm(a); const right=esc(a.split('||')[0]);
+    if(deU(na)===deU(nv)) return `Deyarli! Umlaut (ä/ö/ü) xato: <b class="de">${right}</b>`;
+    if(na.replace(ARTS,'_')===nv.replace(ARTS,'_')) return `Deyarli! Artikl/qo'shimcha xato: <b class="de">${right}</b>`;
+    const d=lev(na,nv); if(d===1&&na.length>=4 || d<=2&&na.length>=12) return `Deyarli! Imlo xatosi: <b class="de">${right}</b>`; }
+  return ''; }
+/* ---------- Xatolarni takrorlash uchun yig'ish ---------- */
+function logMistake(id,inp){ try{
+  const row=inp.closest('.exr-q'); if(!row) return; const cl=row.cloneNode(true);
+  cl.querySelectorAll('.sol,.qn,.near,button').forEach(x=>x.remove());
+  const all=[...row.querySelectorAll('input,select')]; const idx=all.indexOf(inp);
+  [...cl.querySelectorAll('input,select')].forEach((x,i)=>{ const t=document.createTextNode(i===idx?' ____ ':(x.tagName==='SELECT'?'':' '+(x.dataset.a||'').split(/\|\|?/)[0]+' ')); x.replaceWith(t); });
+  let front=cl.textContent.replace(/\s+/g,' ').trim(); const say=row.querySelector('[data-say]');
+  let back=inp.tagName==='SELECT'? inp.options[[...inp.options].findIndex(o=>o.value===inp.dataset.a)]?.text : (inp.dataset.a||'').split(/\|\|?/)[0];
+  if(say){ front='🔊 Eshitib yozing'; back=say.dataset.say; }
+  const key='m:'+id+':'+inp.dataset.n; ST.rev[key]={f:front,b:back,w:inp.tagName==='SELECT'?inp.options[inp.selectedIndex]?.text:inp.value,say:say?say.dataset.say:'',src:id.replace(/#.*/,''),box:0,due:Date.now()}; save();
+ }catch(e){} }
 
 /* ---------- AI natijasini chiqarish ---------- */
 function feedbackHtml(r){
@@ -168,6 +195,7 @@ function speakHtml(s){
   <div class="exr-actions"><button class="btn" data-act="evaltxt">🤖 AI baholasin</button><button class="btn small ghost" data-act="clr">Tozalash</button></div>
   <div class="ai-out">${feedbackHtml(ST.ai[s.id])}</div>`;
   return `<div class="note"><b>Topshiriq:</b> ${s.prompt}</div>${s.hints?`<details open><summary>💬 Foydali iboralar</summary><ul class="examples">${s.hints.map(x=>`<li class="de">${esc(x)}</li>`).join('')}</ul></details>`:''}
+  <div class="note uz" style="font-size:.9rem">ℹ️ AI grammatika, so'z boyligi va ravonlikni yaxshi baholaydi. Talaffuz va urg'u bahosi taxminiy — o'z ovozingizni yozib, namuna (🔊) bilan solishtirib tinglang.</div>
   <div class="rec" data-s="${s.id}"><button class="btn" data-act="rec">🎙️ Yozishni boshlash</button><span class="recst uz">Tugmani bosing va nemischa gapiring (1–3 daqiqa).</span></div>
   <audio controls style="display:none;width:100%;margin-top:8px"></audio>
   <details style="margin-top:8px"><summary class="uz">Mikrofon ishlamasa: javobni matn qilib yozing</summary><textarea data-st="${s.id}" placeholder="Aytmoqchi bo'lgan gaplaringizni yozing…" style="min-height:80px">${esc(ST.ans[s.id+'#t']||'')}</textarea><button class="btn small ghost" data-act="evaltxt">🤖 Matnni baholash</button></details>
@@ -227,6 +255,7 @@ function sectionHtml(s){
   <label class="done-toggle"><input type="checkbox" data-done="${s.id}" ${ST.done[s.id]?'checked':''}> bajarildi</label></div>
   <h3>${esc(s.title)}</h3>`;
   if(s.html) h+=`<div class="sbody">${typeof s.html==='function'?s.html():s.html}</div>`;
+  if(s.kind==='listen'&&!s.synthetic){ const au=(window.AUDIO||{})[s.id]; h+=`<div class="aslot" data-as="${s.id}">${au?`<audio controls preload="none" src="${au}" style="width:100%"></audio>`:`<div class="note uz" style="font-size:.92rem">🎧 Kitob audiosi hali qo'shilmagan. Telegramdan yuklab olgan faylingiz bo'lsa — tanlang, shu yerda eshitasiz:</div><label class="btn small ghost">📂 Audio faylni tanlash<input type="file" accept="audio/*" hidden></label><audio controls hidden style="width:100%;margin-top:8px"></audio>`}<div class="exr-actions"><button class="btn small ghost" data-rate="0.75">🐢 0.75×</button><button class="btn small ghost" data-rate="1">1×</button></div></div>`; }
   if(s.kind==='read'||s.kind==='listen'){ if(s.text) h+=`<div class="reader-tools"><span>👆 Istalgan so'zni bosing — tarjima va grammatika chiqadi.</span><label><input type="checkbox" data-opt="color"> artikl ranglari</label>${s.text.includes('\n~ ')?'<label><input type="checkbox" data-opt="trans"> o\'zbekcha tarjima</label>':''}<button class="iconbtn" data-act="readall">🔊 O'qib berish</button><button class="iconbtn" data-act="stop">⏹</button></div><div class="rtext" data-r="${s.id}"></div>`; if(s.after) h+=`<div class="sbody">${s.after}</div>`; }
   (s.ex||[]).forEach((ex,i)=>h+=exHtml(ex,s.id+'#'+i));
   if(s.kind==='write') h+=writeHtml(s);
@@ -248,6 +277,9 @@ function bindSection(root,s){
     $$('[data-opt]',sec).forEach(cb=>cb.onchange=()=>el.classList.toggle(cb.dataset.opt==='color'?'colorize':'showtrans',cb.checked));
     sec.addEventListener('click',e=>{ if(e.target.dataset.act==='readall'){ Reader.speak(s.text.split('\n').filter(l=>!l.startsWith('~ ')).join(' ').replace(/^#\s|@[^:]+:/gm,'')); } if(e.target.dataset.act==='stop') speechSynthesis.cancel(); });
   }
+  const as=$(`.aslot[data-as="${s.id}"]`,root); if(as){ const au=$('audio',as); const fi=$('input[type=file]',as);
+    if(fi) fi.onchange=()=>{ const f=fi.files[0]; if(!f) return; au.src=URL.createObjectURL(f); au.hidden=false; au.play().catch(()=>{}); };
+    $$('[data-rate]',as).forEach(b=>b.onclick=()=>{ au.playbackRate=+b.dataset.rate; }); }
   if(s.bind) s.bind(root);
 }
 
@@ -318,7 +350,8 @@ function bindWordsTab(n){
 
 /* ---------- Kunlik reja ---------- */
 const PLAN=window.PLAN||[];
-function dayDone(d){ return d.items.every((it,i)=>ST.days[d.n+'#'+i]); }
+const itDone=(d,it,i)=>!!(ST.days[d.n+'#'+i]||(it.sec&&ST.done[it.sec]));
+function dayDone(d){ return d.items.every((it,i)=>itDone(d,it,i)); }
 function todayIdx(){ const start=localStorage.getItem('b1_start'); const firstOpen=PLAN.findIndex(d=>!dayDone(d)); return firstOpen<0?PLAN.length-1:firstOpen; }
 function itemLink(it){
   if(it.sec){ const n=+it.sec.match(/^k(\d+)/)[1]; return `#k${n}-all--${it.sec}`; }
@@ -328,9 +361,9 @@ function itemLink(it){
 function dayHtml(d,full){
   const today=todayIdx()===PLAN.indexOf(d); const tot=d.items.reduce((a,b)=>a+(b.min||0),0);
   let h=`<div class="day ${today?'today':''} ${dayDone(d)?'complete':''}" id="day${d.n}"><h4><span class="num" style="display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:9px;background:var(--accent-bg);color:var(--accent)">${d.n}</span> ${esc(d.title)}</h4><div class="meta">${today?'👉 <b>Bugun</b> · ':''}~${Math.round(tot/60*10)/10} soat ${d.ch?'· '+d.ch+'-bob':''}</div><ul>`;
-  d.items.forEach((it,i)=>{ const l=itemLink(it); h+=`<li><input type="checkbox" data-day="${d.n}#${i}" ${ST.days[d.n+'#'+i]?'checked':''}><span>${l?`<a href="${l}">${esc(it.t)}</a>`:esc(it.t)}</span><span class="t">${it.min?it.min+' daq':''}</span></li>`; });
+  d.items.forEach((it,i)=>{ const l=itemLink(it); h+=`<li><input type="checkbox" data-day="${d.n}#${i}" ${itDone(d,it,i)?'checked':''}><span>${l?`<a href="${l}">${esc(it.t)}</a>`:esc(it.t)}</span><span class="t">${it.min?it.min+' daq':''}</span></li>`; });
   h+='</ul>';
-  (d.videos||[]).forEach(v=>{ h+=`<a class="vid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><span class="vplay" aria-hidden="true">▶</span><div><div class="vt">🗣️ Shadowing: ${esc(v.t)}</div><div class="vd">${esc(v.c||'')} ${v.d?'· '+v.d:''}</div></div></a>`; });
+  (d.videos||[]).forEach(v=>{ if(!v) return; h+=`<a class="vid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><span class="vplay" aria-hidden="true">▶</span><div><div class="vt">🗣️ Shadowing: ${esc(v.t)}</div><div class="vd">${esc(v.c||'')} ${v.d?'· '+v.d:''}</div></div></a>`; });
   return h+'</div>';
 }
 function bindDays(root){ $$('input[data-day]',root).forEach(cb=>cb.onchange=()=>{ ST.days[cb.dataset.day]=cb.checked?1:0; save(); const d=PLAN.find(x=>x.n===+cb.dataset.day.split('#')[0]); cb.closest('.day').classList.toggle('complete',dayDone(d)); }); }
@@ -349,9 +382,9 @@ function renderPlan(){
 function renderHome(){
   markNav('home'); const ti=todayIdx(); const d=PLAN[ti];
   const allSec=NUMS.reduce((a,n)=>a+secCount(CH[n]),0), doneSec=NUMS.reduce((a,n)=>a+CH[n].sections.filter(s=>ST.done[s.id]).length,0);
-  let h=`<div class="wrap"><div class="card welcome"><h1>Salom! Nemis tili B1</h1><p>Bu sayt <b>Netzwerk neu B1</b> (Kursbuch + Übungsbuch) va <b>B Grammatik</b> kitoblari asosida tuzilgan shaxsiy o'quv kursingiz. Har bir bob: kitob vazifalari tushuntirishi → grammatika (o'zbekcha, jadvallar bilan) → B Grammatik mashqlari → o'qish matnlari (so'zni bosing — tarjima va kelishik tahlili) → yozish va gapirish (Gemini AI baholaydi) → so'zlar bilan gap tuzish.</p>
+  let h=`<div class="wrap"><div class="card welcome"><h1>Salom! Nemis tili B1</h1><p>Bu sayt <b>Netzwerk neu B1</b> (Kursbuch + Übungsbuch) va <b>B Grammatik</b> kitoblari asosida tuzilgan shaxsiy o'quv kursingiz. Asosiy e'tibor — <b>ravon gapirish</b> va <b>eshitib tushunish</b>: har grammatika mavzusidan keyin shu mavzuda gapirasiz, har bobda eshitib yozasiz, so'ng 1–2 o'qish va 1 yozish. Xatolaringiz o'zi <a href="#takror">Takrorlash</a> kartochkalariga tushadi.</p>
   ${Gemini.ready()||Gemini.inArtifact()?'':'<div class="note warn">⚠️ Yozish, gapirish va gap tuzishni AI baholashi uchun <a href="#sozlamalar">Sozlamalar</a>da ChatGPT yoki bepul Gemini kalitini kiriting.</div>'}</div>
-  <div class="stats"><div class="stat"><div class="v">${ti+1} / ${PLAN.length}</div><div class="k">bugungi kun / jami kun</div></div><div class="stat"><div class="v">${doneSec} / ${allSec}</div><div class="k">bajarilgan bo'limlar</div></div><div class="stat"><div class="v">${Reader.saved().length}</div><div class="k">lug'atimdagi so'zlar</div></div><div class="stat"><div class="v">3–4 soat</div><div class="k">kunlik dars (shundan 1 soat shadowing)</div></div></div>
+  <div class="stats"><div class="stat"><div class="v">${ti+1} / ${PLAN.length}</div><div class="k">bugungi kun / jami kun</div></div><div class="stat"><div class="v">${doneSec} / ${allSec}</div><div class="k">bajarilgan bo'limlar</div></div><div class="stat"><div class="v">${Reader.saved().length}</div><div class="k">lug'atimdagi so'zlar</div></div><div class="stat"><div class="v">${revDue().length}</div><div class="k"><a href="#takror">bugun takrorlanadigan kartochka</a></div></div></div>
   <h2>Bugungi dars</h2><div class="days today-wrap">${d?dayHtml(d):''}</div>
   <h2>Boblar</h2><div class="days">${NUMS.map(n=>`<a class="day chcard hue" href="#k${n}" style="--hue:${HUE(n)}"><h4><span class="num">${n}</span>${esc(CH[n].title)}</h4><div class="meta">${esc(CH[n].uz)}</div><div class="chips">${(CH[n].topics||[]).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div><div class="pbar"><i style="width:${chProgress(n)}%"></i></div></a>`).join('')}</div>
   ${window.HOME_HELP||''}</div>`;
@@ -416,6 +449,10 @@ function renderSettings(){
   <p class="uz">Bepul rejada daqiqasiga va kuniga so'rovlar soni cheklangan. "429" xatosi chiqsa, bir daqiqa kuting yoki <b>flash-lite</b> modelini tanlang.</p><div id="gout"></div></div>
   <div class="card"><h2 style="margin-top:0">🎨 Ko'rinish</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${[['auto','Avtomatik'],['light','Yorug\''],['dark','Qorong\'i']].map(([v,l])=>`<button class="btn ${ (localStorage.getItem('b1_theme')||'auto')===v?'':'ghost'}" data-th="${v}">${l}</button>`).join('')}</div>
   <p style="margin-top:14px">🔊 O'qib berish tezligi: <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${localStorage.getItem('b1_rate')||0.9}"> <button class="iconbtn" id="rtest">Sinash</button></p></div>
+  <div class="card"><h2 style="margin-top:0">📚 Kurs hajmi</h2><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="full" ${window.B1_FULL?'checked':''} style="width:20px;height:20px;accent-color:var(--accent)"> <span><b>To'liq kitob</b> — kitobdagi barcha vazifalar va Übungsbuch bo'limlarini ham ko'rsatish</span></label><p class="uz">O'chiq bo'lsa (tavsiya): har bobda grammatika + shu mavzuda gapirish, eshitib yozish, 1–2 o'qish va 1 yozish. Reja ham shunga qarab tuziladi.</p></div>
+  <div class="card"><h2 style="margin-top:0">🔄 Telefon va kompyuter orasida sinxronlash</h2>${inArt?'<p class="uz">Sinxronlash faqat GitHub versiyasida ishlaydi (<b>odinaai97.github.io/notes/b1</b>). Bu yerdagi progressni o\'tkazish uchun pastdagi Eksport/Import dan foydalaning.</p>':`<p class="uz">Bir xil <b>sinxron kod</b>ni telefon va kompyuterga kiriting — progress, javoblar va lug'at o'zi saqlanib, ikkinchisida ochiladi. Kodni hech kimga bermang.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="syc" value="${esc(SYNC.code())}" placeholder="b1-…" style="flex:1;min-width:220px"><button class="btn ghost" id="sygen">Yangi kod</button><button class="btn" id="sysave">Saqlash va ulash</button></div>
+  <div class="exr-actions"><button class="btn small ghost" id="sypush">⬆️ Hozir yuborish</button><button class="btn small ghost" id="sypull">⬇️ Serverdan olish</button><span id="syst" class="uz"></span></div>`}</div>
   <div class="card"><h2 style="margin-top:0">💾 Progress</h2><p class="uz">Barcha javoblar, belgilar va AI natijalari brauzerda saqlanadi. Boshqa kompyuterga ko'chirish uchun eksport qiling.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="exp">⬇️ Eksport (JSON)</button><label class="btn ghost">⬆️ Import<input type="file" id="imp" accept=".json" style="display:none"></label><button class="btn ghost" id="clrai">AI keshini tozalash</button><button class="btn ghost" id="rst" style="border-color:var(--bad);color:var(--bad)">Hammasini o'chirish</button></div></div></div>`;
   if($('#oks')){ $('#oks').onclick=()=>{ Gemini.setOaiKey($('#ok').value); toast('Saqlandi ✓'); renderSettings(); };
     $('#okt').onclick=async()=>{ Gemini.setOaiKey($('#ok').value); const o=$('#oout'); o.innerHTML='<span class="spinner"></span> Tekshirilmoqda…'; try{ const t=await Gemini.ask('Bir gap bilan o\'zbekcha salom ber va nemischa "Viel Erfolg!" deb yoz.'); o.innerHTML=`<div class="note tip">✓ ChatGPT ishlayapti! (${esc(Gemini.oaiModel())})<br>${esc(t)}</div>`; }catch(e){ o.innerHTML=errMsg(e); } };
@@ -425,6 +462,12 @@ function renderSettings(){
   $('#gkt').onclick=async()=>{ Gemini.setKey($('#gk').value); const o=$('#gout'); o.innerHTML='<span class="spinner"></span> Tekshirilmoqda…'; try{ const t=await Gemini.ask('Bir gap bilan o\'zbekcha salom ber va nemischa "Viel Erfolg!" deb yoz.'); o.innerHTML=`<div class="note tip">✓ Ishlayapti! (${esc(Gemini.model())})<br>${esc(t)}</div>`; }catch(e){ o.innerHTML=errMsg(e); } };
   $('#gm').onchange=e=>Gemini.setModel(e.target.value);
   $('#gml').onclick=async()=>{ try{ const ms=await Gemini.listModels(); $('#gm').innerHTML=ms.map(m=>`<option ${m===Gemini.model()?'selected':''}>${m}</option>`).join(''); toast(ms.length+' ta model'); }catch(e){ $('#gout').innerHTML=errMsg(e); } };
+  $('#full').onchange=e=>{ try{ localStorage.setItem('b1_full',e.target.checked?'1':'0'); }catch(err){} toast('Qayta yuklanmoqda…'); setTimeout(()=>location.reload(),400); };
+  if($('#sysave')){ $('#sygen').onclick=()=>{ $('#syc').value=SYNC.newCode(); };
+    $('#sysave').onclick=async()=>{ const c=$('#syc').value.trim(); if(c.length<12){ toast('Kod kamida 12 belgi'); return; } SYNC.setCode(c); $('#syst').textContent='Ulanmoqda…';
+      try{ if(await SYNC.pull(true)){ toast('Serverdagi progress yuklandi'); setTimeout(()=>location.reload(),500); } else { await SYNC.push(); } }catch(err){ $('#syst').textContent='⚠️ '+err.message; } };
+    $('#sypush').onclick=()=>SYNC.push();
+    $('#sypull').onclick=async()=>{ try{ if(await SYNC.pull(true)){ toast('Yuklandi'); setTimeout(()=>location.reload(),500); } else $('#syst').textContent='Serverda hali ma\'lumot yo\'q'; }catch(err){ $('#syst').textContent='⚠️ '+err.message; } }; }
   $$('[data-th]').forEach(b=>b.onclick=()=>{ localStorage.setItem('b1_theme',b.dataset.th); applyTheme(); renderSettings(); });
   $('#rate').oninput=e=>localStorage.setItem('b1_rate',e.target.value); $('#rtest').onclick=()=>Reader.speak('Ich fahre im Sommer mit meiner Familie an die Ostsee.');
   $('#exp').onclick=async()=>{ const json=JSON.stringify({state:ST,saved:Reader.saved()}); const dl=window.claude?.use?await window.claude.use('downloads'):null;
@@ -437,9 +480,73 @@ function renderSettings(){
     clearTimeout(rstArmed); try{ localStorage.removeItem(ST_KEY); localStorage.removeItem('b1_saved'); }catch(err){} location.reload(); };
 }
 
+/* ---------- Takrorlash (spaced repetition) ---------- */
+const DAY=864e5, INT=[0,1,2,4,8,16,32,64];
+function revSync(){ Reader.saved().forEach(x=>{ const k='w:'+x.l; if(!ST.rev[k]) ST.rev[k]={f:(x.p&&'mfn'.includes(x.p)?Reader.ARTOF[x.p]+' ':'')+x.l,b:x.u,ex:x.s||'',say:x.l,box:0,due:Date.now()}; }); }
+function revDue(){ revSync(); const now=Date.now(); return Object.entries(ST.rev).filter(([k,c])=>c.due<=now).sort((a,b)=>a[1].box-b[1].box||a[1].due-b[1].due); }
+function renderReview(){
+  markNav('takror'); const due=revDue(); const all=Object.keys(ST.rev).length; const mist=Object.keys(ST.rev).filter(k=>k[0]==='m').length;
+  let i=0, shown=false;
+  const draw=()=>{ const box=$('#rvc'); if(!box) return;
+    if(i>=due.length){ box.innerHTML=`<div class="card" style="text-align:center"><h2 style="margin-top:0">🎉 Bugungi takrorlash tugadi</h2><p class="uz">Keyingi kartochkalar o'z vaqtida (1, 2, 4, 8… kundan keyin) qaytadi.</p></div>`; return; }
+    const [k,c]=due[i]; const isW=k[0]==='w';
+    box.innerHTML=`<div class="card rvcard"><div class="meta uz">${i+1} / ${due.length} · ${isW?'⭐ so\'z':'❌ xato'} · quti ${c.box}</div>
+      <div class="rv-f ${isW?'de':''}">${esc(c.f)} ${c.say?`<button class="iconbtn" data-say="${esc(c.say)}">🔊</button>`:''}</div>
+      ${shown?`<div class="rv-b"><div class="de" style="font-size:1.2em;font-weight:700">${esc(c.b)}</div>${c.w?`<div class="uz">Siz yozgansiz: <s>${esc(c.w)}</s></div>`:''}${c.ex?`<div class="uz" style="font-style:italic">${esc(c.ex)}</div>`:''}${c.src?`<div><a href="#${c.src.replace(/^(k\d+).*/,'$1')}-all--${c.src}">Mashqqa o'tish →</a></div>`:''}</div>
+      <div class="exr-actions"><button class="btn ghost" data-g="0" style="border-color:var(--bad);color:var(--bad)">Bilmadim</button><button class="btn ghost" data-g="1">Qiyin</button><button class="btn" data-g="2">Bildim ✓</button></div>`
+      :`<div class="exr-actions"><button class="btn" data-g="show">Javobni ko'rish</button></div>`}</div>`; };
+  $('#main').innerHTML=`<div class="wrap" style="max-width:760px"><h1>🔁 Takrorlash</h1><p class="uz">Mashqlarda xato qilgan joylaringiz va Lug'atimga saqlagan so'zlaringiz shu yerga tushadi. "Bildim" desangiz kartochka 1 → 2 → 4 → 8… kundan keyin qaytadi, "Bilmadim" desangiz — bugun yana chiqadi.</p>
+  <div class="stats"><div class="stat"><div class="v">${due.length}</div><div class="k">bugun</div></div><div class="stat"><div class="v">${mist}</div><div class="k">xato kartochkalari</div></div><div class="stat"><div class="v">${all-mist}</div><div class="k">so'z kartochkalari</div></div></div><div id="rvc"></div></div>`;
+  $('#main').onclick=e=>{ const sb=e.target.closest('[data-say]'); if(sb){ Reader.speak(sb.dataset.say); return; }
+    const g=e.target.dataset.g; if(g==null) return; if(g==='show'){ shown=true; const c=due[i][1]; if(c.say&&c.f.startsWith('🔊')) Reader.speak(c.say); draw(); return; }
+    const c=due[i][1]; const now=Date.now();
+    if(g==='0'){ c.box=0; c.due=now+10*60e3; due.push(due[i]); }
+    else if(g==='1'){ c.box=Math.max(1,c.box); c.due=now+DAY; }
+    else { c.box=Math.min(INT.length-1,c.box+1); c.due=now+INT[c.box]*DAY-3600e3; }
+    save(); i++; shown=false; draw(); };
+  draw();
+  const c0=due[0]; if(c0&&c0[1].f.startsWith('🔊')) {} 
+}
+
+/* ---------- B1 imtihon mashqi ---------- */
+const EXAM={
+ write:[
+  {id:'ex-w1',kind:'write',ref:'Schreiben Teil 1',min:20,title:'Teil 1 — do\'stingizga e-mail (~80 so\'z)',prompt:'<span class="de">Sie haben am Wochenende mit Freunden einen Ausflug gemacht. Ihr Freund Paul war nicht dabei. Schreiben Sie Paul eine E-Mail:<br>• Beschreiben Sie: Wohin sind Sie gefahren und was haben Sie gemacht?<br>• Begründen Sie: Was hat Ihnen besonders gut gefallen?<br>• Machen Sie einen Vorschlag für einen gemeinsamen Ausflug.</span><br><span class="uz">Anrede va Gruß yozing, uchala nuqtaga javob bering, ~80 so\'z.</span>',criteria:'Goethe/telc B1 Schreiben Teil 1: Erfüllung aller 3 Leitpunkte, Kohärenz (Konnektoren), Wortschatz, Strukturen; ca. 80 Wörter; informelle Anrede/Gruß.'},
+  {id:'ex-w2',kind:'write',ref:'Schreiben Teil 2',min:25,title:'Teil 2 — forumda fikr bildirish (~80 so\'z)',prompt:'<span class="de">Im Online-Forum einer Zeitschrift lesen Sie zum Thema „Sollten Kinder schon in der Grundschule ein eigenes Smartphone haben?“ folgende Meinung: „Kinder brauchen ein Handy, damit die Eltern sie immer erreichen können.“ Schreiben Sie Ihre Meinung (ca. 80 Wörter).</span>',criteria:'Goethe B1 Schreiben Teil 2: klare eigene Meinung, Bezug auf die Aussage, Begründung mit Beispiel, Konnektoren (weil, deshalb, obwohl, trotzdem), ca. 80 Wörter.'},
+  {id:'ex-w3',kind:'write',ref:'Schreiben Teil 3',min:15,title:'Teil 3 — rasmiy xabar (~40 so\'z)',prompt:'<span class="de">Ihre Kursleiterin, Frau Weber, hat Sie zu einem Kursfest am Freitag eingeladen. Sie können aber nicht kommen. Schreiben Sie Frau Weber: Entschuldigen Sie sich höflich und erklären Sie, warum Sie nicht kommen können (ca. 40 Wörter).</span>',criteria:'Goethe B1 Schreiben Teil 3: formelle Anrede (Sehr geehrte Frau Weber), Sie-Form, höfliche Entschuldigung, Grund, passender Schluss (Mit freundlichen Grüßen), ca. 40 Wörter.'}],
+ speak:[
+  {id:'ex-s1',kind:'speak',ref:'Sprechen Teil 1',min:15,title:'Teil 1 — birga reja tuzish',prompt:'<span class="de">Eine Kollegin aus Ihrem Deutschkurs zieht in eine andere Stadt. Sie und Ihr Partner möchten eine kleine Abschiedsparty organisieren. Planen Sie: Wann? Wo? Essen und Getränke? Geschenk? Wer macht was?</span><br><span class="uz">Imtihonda sherik bilan gaplashasiz. Bu yerda ikkala rolni ham o\'zingiz gapiring: taklif bering, sherikning taklifiga javob bering (Wie wäre es…, Ich schlage vor…, Das finde ich gut, aber…).</span>',hints:['Wie wäre es, wenn wir … ?','Ich schlage vor, dass …','Das ist eine gute Idee, aber …','Was hältst du von …?','Dann machen wir es so: …']},
+  {id:'ex-s2',kind:'speak',ref:'Sprechen Teil 2',min:15,title:'Teil 2 — taqdimot (3–4 daqiqa)',prompt:'<span class="de">Präsentieren Sie das Thema „Online lernen – eine gute Alternative zum Unterricht im Kurs?“<br>1) Thema vorstellen 2) Ihre persönlichen Erfahrungen 3) Situation in Ihrem Heimatland 4) Vor- und Nachteile, Ihre Meinung 5) Abschluss und Dank</span>',hints:['Ich möchte heute über das Thema … sprechen.','Meine Präsentation besteht aus drei Teilen.','Ich habe selbst die Erfahrung gemacht, dass …','In Usbekistan ist es so, dass …','Ein Vorteil ist …, ein Nachteil ist aber …','Zum Schluss möchte ich sagen, … Vielen Dank fürs Zuhören.']},
+  {id:'ex-s3',kind:'speak',ref:'Sprechen Teil 3',min:10,title:'Teil 3 — savollarga javob va fikr',prompt:'<span class="de">Ihr Partner hat über „Online lernen“ präsentiert. Geben Sie eine Rückmeldung (Was war interessant?) und stellen Sie eine Frage. Beantworten Sie danach diese Frage: „Würdest du lieber online oder im Kurs Deutsch lernen? Warum?“</span>',hints:['Vielen Dank für deine Präsentation. Besonders interessant fand ich …','Ich habe eine Frage: …','Ich würde lieber …, weil …']}]
+};
+function renderExam(){
+  markNav('imtihon'); const secs=[...EXAM.speak,...EXAM.write];
+  $('#main').innerHTML=`<div class="wrap"><h1>🎯 B1 imtihon mashqi</h1>
+  <div class="card"><h3 style="margin-top:0">Imtihon tuzilishi (Goethe / telc B1)</h3><dl class="kv"><dt>Lesen</dt><dd>5 qism, 65 daq — boblardagi o'qish mashqlari shunga tayyorlaydi</dd><dt>Hören</dt><dd>4 qism, ~40 daq — har bobdagi "Eshitib yozing" va kitob audiolari</dd><dt>Schreiben</dt><dd>3 qism, 60 daq — e-mail, forumda fikr, rasmiy xabar</dd><dt>Sprechen</dt><dd>3 qism, ~15 daq — birga reja tuzish, taqdimot, fikr bildirish</dd></dl><p class="uz">Pastdagi topshiriqlarni haqiqiy imtihondagidek vaqtga qarab bajaring; AI B1 mezonlari bo'yicha baholaydi.</p></div>
+  <h2>Sprechen</h2>${EXAM.speak.map(sectionHtml).join('')}<h2>Schreiben</h2>${EXAM.write.map(sectionHtml).join('')}</div>`;
+  secs.forEach(s=>bindSection($('#main'),s));
+}
+
+/* ---------- Qurilmalar orasida sinxronlash (Supabase, faqat GitHub versiyada) ---------- */
+window.SYNC=(function(){
+  const URL_='https://hveicvjjqiehjxkwqobr.supabase.co/rest/v1/rpc/', KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh2ZWljdmpqcWllaGp4a3dxb2JyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxNDQxNTMsImV4cCI6MjEwOTcyMDE1M30.kmUQKCtyMwI4FOhA10k0GsqkgbvOTeqd96dCz_LhfNY';
+  const code=()=>{ try{ return localStorage.getItem('b1_sync_code')||''; }catch(e){ return ''; } };
+  const ok=()=>!Gemini.inArtifact()&&!!code();
+  const rpc=async(fn,body)=>{ const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}); if(!r.ok) throw new Error('Sinxron xatosi '+r.status); return r.json(); };
+  let t=null, busy=false;
+  async function push(){ if(!ok()||busy) return; busy=true; try{ const ts=ST._ts||Date.now(); await rpc('b1_sync_put',{p_code:code(),p_data:{state:ST,saved:Reader.saved()},p_ts:ts}); localStorage.setItem('b1_sync_ts',String(ts)); setSt('✓ Saqlandi '+new Date().toLocaleTimeString().slice(0,5)); }catch(e){ setSt('⚠️ '+e.message); } busy=false; }
+  async function pull(force){ if(!ok()) return false; const r=await rpc('b1_sync_get',{p_code:code()}); if(!r||!r.data) return false;
+    const local=+(localStorage.getItem('b1_sync_ts')||0); if(!force && !(r.ts>local && r.ts>(ST._ts||0))) return false;
+    localStorage.setItem(ST_KEY,JSON.stringify(r.data.state||{})); if(r.data.saved) localStorage.setItem('b1_saved',JSON.stringify(r.data.saved)); localStorage.setItem('b1_sync_ts',String(r.ts)); return true; }
+  function setSt(x){ const e=$('#syst'); if(e) e.textContent=x; }
+  return { code, ok, push, pull, schedule(){ if(!ok()) return; clearTimeout(t); t=setTimeout(push,4000); },
+    setCode(c){ localStorage.setItem('b1_sync_code',c); localStorage.removeItem('b1_sync_ts'); },
+    newCode(){ const a=new Uint8Array(12); crypto.getRandomValues(a); return 'b1-'+[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join(''); } };
+})();
+
 /* ---------- Router ---------- */
 function route(){
-  Reader.closePop(); if(window.speechSynthesis) speechSynthesis.cancel();
+  Reader.closePop(); if(window.speechSynthesis) speechSynthesis.cancel(); $('#main').onclick=null;
   if($('#side').classList.contains('open')) setMenu(false,true);
   // Marshrutlar faqat oddiy #nom: #home, #plan, #k3, #k3-grammar, #k3-all--k3-s2, #tables, #words, #pages, #sozlamalar
   $('#main').classList.remove('hue'); $('#main').style.removeProperty('--hue');
@@ -451,6 +558,8 @@ function route(){
   else if(h==='words') renderWords();
   else if(h==='pages') renderPages();
   else if(h==='sozlamalar') renderSettings();
+  else if(h==='takror') renderReview();
+  else if(h==='imtihon') renderExam();
   else renderHome();
   if(s){ setTimeout(()=>{ const el=document.getElementById(s); if(el){ el.scrollIntoView({block:'start'}); el.style.outline='3px solid var(--warn)'; setTimeout(()=>el.style.outline='',1800);} },60); }
   else window.scrollTo(0,0);
@@ -465,6 +574,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('b1-dict',()=>{ $$('.rec [data-act="dict"]').forEach(b=>{ b.hidden=false; const st=b.parentElement.querySelector('.recst'); if(st) st.textContent='Tugmani bosing va nemischa gapiring — aytganlaringiz pastga yoziladi.'; }); });
 window.addEventListener('b1-ai',()=>{ if(location.hash==='#sozlamalar'||location.hash===''||location.hash==='#home') route(); });
 renderNav(); route();
+if(SYNC.ok()) SYNC.pull(false).then(ch=>{ if(ch){ toast('Boshqa qurilmadagi progress yuklandi'); setTimeout(()=>location.reload(),700); } }).catch(()=>{});
 function setMenu(on,instant){ const sd=$('#side'); if(instant){ sd.classList.add('noanim'); requestAnimationFrame(()=>requestAnimationFrame(()=>sd.classList.remove('noanim'))); }
   sd.classList.toggle('open',on); document.body.classList.toggle('menu-open',on); }
 (()=>{ const sc=document.createElement('div'); sc.className='scrim'; sc.onclick=()=>setMenu(false); document.body.appendChild(sc); })();

@@ -437,3 +437,12 @@ h1,h2{letter-spacing:-.01em}
   .pop{font-size:1.02rem}
   .pop .pl{font-size:.95rem}
 }
+/* v4: yumshoq tekshiruv, takrorlash, audio */
+.exr input.nearly{border-color:var(--warn)!important;background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.near{display:block;font-size:.88rem;color:var(--warn);margin:4px 0 2px;font-weight:600}
+.rvcard{text-align:center;padding:26px 18px}
+.rvcard .meta{margin-bottom:10px}
+.rv-f{font-size:1.35rem;line-height:1.5;margin:8px 0 16px}
+.rv-b{border-top:1px dashed var(--line);padding-top:14px;margin-bottom:8px;display:grid;gap:6px}
+.rvcard .exr-actions{justify-content:center}
+.aslot{margin:10px 0}
