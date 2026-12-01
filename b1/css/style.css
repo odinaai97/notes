@@ -466,3 +466,5 @@ h1,h2{letter-spacing:-.01em}
   .split:not(.nobook) ~ .bpshow{display:none}
 }
 .bookpane .bp-img img{transition:width .15s}
+.vbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 14px;background:var(--bg2)}
+.vbox .vid{margin:6px 0}
