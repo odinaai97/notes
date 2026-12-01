@@ -296,15 +296,19 @@ function renderChapter(n,tab){
   if(tab==='all' && c.intro) body+=`<div class="card"><h2 style="margin-top:0">Bob haqida</h2>${c.intro}<h4>Bu bobdagi bo'limlar</h4><ol class="toc">${c.sections.map(s=>`<li><a href="#${s.id}" data-jump="${s.id}">${(KIND[s.kind]||KIND.task)[2]} ${esc(s.title)}</a> ${ST.done[s.id]?'✓':''}</li>`).join('')}</ol></div>`;
   body+=secs.map(sectionHtml).join('');
   if(!secs.length) body+='<div class="card">Bu turdagi bo\'lim yo\'q.</div>';
-  $('#main').innerHTML=`<div class="wrap">${h}<div class="split"><div class="lesson">${body}</div><aside class="bookpane"></aside></div></div>`;
+  $('#main').innerHTML=`<div class="wrap">${h}<div class="split ${bookHidden()?'nobook':''}"><div class="lesson">${body}</div><aside class="bookpane"></aside></div><button class="bpshow" data-bp="show">📖 Kitobni ko'rsatish</button></div>`;
   secs.forEach(s=>bindSection($('#main'),s));
   setupBookPane(c);
 }
+function bookHidden(){ try{ return localStorage.getItem('b1_bookhide')==='1'; }catch(e){ return false; } }
+function setBookHidden(v){ try{ localStorage.setItem('b1_bookhide',v?'1':'0'); }catch(e){} const sp=$('.split'); if(sp) sp.classList.toggle('nobook',v); }
 function setupBookPane(c){
-  const pane=$('.bookpane'); if(!pane) return; let cur=['kb',c.kb[0]];
-  const draw=()=>{ pane.innerHTML=`<div class="bp-head"><b>${BOOKS[cur[0]].name}</b> ${cur[1]}-bet<span class="sp"></span><button class="iconbtn" data-a="p">◀</button><button class="iconbtn" data-a="n">▶</button><button class="iconbtn" data-a="z" title="Kattalashtirish">⤢</button></div><div class="bp-img"><img src="${pimg(cur[0],cur[1])}" alt=""></div>`; };
+  const pane=$('.bookpane'); if(!pane) return; let cur=['kb',c.kb[0]]; let zoom=+(localStorage.getItem('b1_bpzoom')||100);
+  const draw=()=>{ pane.innerHTML=`<div class="bp-head"><b>${BOOKS[cur[0]].name}</b> ${cur[1]}-bet<span class="sp"></span><button class="iconbtn" data-a="p" title="Oldingi bet">◀</button><button class="iconbtn" data-a="n" title="Keyingi bet">▶</button><button class="iconbtn" data-a="zo" title="Kichraytirish">−</button><button class="iconbtn" data-a="zi" title="Kattalashtirish">+</button><button class="iconbtn" data-a="z" title="To'liq ekran">⤢</button><button class="iconbtn" data-a="h" title="Kitobni yashirish">✕</button></div><div class="bp-img"><img src="${pimg(cur[0],cur[1])}" alt="" style="width:${zoom}%;max-width:none"></div>`; };
   draw();
-  pane.addEventListener('click',e=>{ const a=e.target.dataset.a; const L=pagesOf(cur[0]); const i=L.indexOf(cur[1]); if(a==='p'&&i>0){cur[1]=L[i-1];draw();} else if(a==='n'&&i>=0&&i<L.length-1){cur[1]=L[i+1];draw();} else if(a==='z'||e.target.tagName==='IMG') lightbox(cur[0],cur[1]); });
+  const setZ=z=>{ zoom=Math.max(100,Math.min(250,z)); try{ localStorage.setItem('b1_bpzoom',zoom); }catch(e){} const im=$('.bp-img img',pane); if(im) im.style.width=zoom+'%'; };
+  document.querySelector('.bpshow')?.addEventListener('click',()=>setBookHidden(false));
+  pane.addEventListener('click',e=>{ const a=e.target.dataset.a; const L=pagesOf(cur[0]); const i=L.indexOf(cur[1]); if(a==='p'&&i>0){cur[1]=L[i-1];draw();} else if(a==='n'&&i>=0&&i<L.length-1){cur[1]=L[i+1];draw();} else if(a==='zi') setZ(zoom+25); else if(a==='zo') setZ(zoom-25); else if(a==='h') setBookHidden(true); else if(a==='z'||(e.target.tagName==='IMG'&&zoom===100)) lightbox(cur[0],cur[1]); });
   const io=new IntersectionObserver(ents=>{ ents.forEach(en=>{ if(en.isIntersecting){ const pg=en.target.dataset.pg; if(pg){ const [b,p]=pg.split(':'); if(cur[0]!==b||cur[1]!==+p){ cur=[b,+p]; draw(); } } } }); },{rootMargin:'-30% 0px -60% 0px'});
   $$('.lesson section[data-pg]').forEach(s=>io.observe(s));
 }
@@ -550,6 +554,7 @@ function route(){
   if($('#side').classList.contains('open')) setMenu(false,true);
   // Marshrutlar faqat oddiy #nom: #home, #plan, #k3, #k3-grammar, #k3-all--k3-s2, #tables, #words, #pages, #sozlamalar
   $('#main').classList.remove('hue'); $('#main').style.removeProperty('--hue');
+  { const hh=location.hash.replace(/^#\/?/,''); document.body.classList.toggle('side-closed', !!hh && hh!=='home'); }
   const h=location.hash.replace(/^#\/?/,'');
   let s=null; const km=h.match(/^k(\d+)(?:-(all|grammar|read|write|speak|words|pages))?(?:--([\w-]+))?$/);
   if(km){ renderChapter(+km[1],km[2]); s=km[3]||null; }
@@ -577,6 +582,7 @@ renderNav(); route();
 if(SYNC.ok()) SYNC.pull(false).then(ch=>{ if(ch){ toast('Boshqa qurilmadagi progress yuklandi'); setTimeout(()=>location.reload(),700); } }).catch(()=>{});
 function setMenu(on,instant){ const sd=$('#side'); if(instant){ sd.classList.add('noanim'); requestAnimationFrame(()=>requestAnimationFrame(()=>sd.classList.remove('noanim'))); }
   sd.classList.toggle('open',on); document.body.classList.toggle('menu-open',on); }
+(()=>{ const b=document.createElement('button'); b.className='dmenu'; b.innerHTML='☰ Menyu'; b.onclick=()=>setMenu(!$('#side').classList.contains('open')); document.body.appendChild(b); })();
 (()=>{ const sc=document.createElement('div'); sc.className='scrim'; sc.onclick=()=>setMenu(false); document.body.appendChild(sc); })();
 $('#menuBtn').onclick=()=>setMenu(!$('#side').classList.contains('open'));
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&$('#side').classList.contains('open')) setMenu(false); });

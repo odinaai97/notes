@@ -446,3 +446,23 @@ h1,h2{letter-spacing:-.01em}
 .rv-b{border-top:1px dashed var(--line);padding-top:14px;margin-bottom:8px;display:grid;gap:6px}
 .rvcard .exr-actions{justify-content:center}
 .aslot{margin:10px 0}
+/* v5: kompyuterda menyu yig'iladi, kitob paneli katta va yashiriladigan */
+.dmenu,.bpshow{display:none}
+@media (min-width:861px){
+  body.side-closed .side{position:fixed;left:0;top:0;z-index:70;width:300px;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+  body.side-closed .side.open{transform:none;visibility:visible;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  body.side-closed .dmenu{display:inline-flex;position:fixed;top:14px;left:14px;z-index:60;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:0;background:var(--side-bg);color:#fff;font:600 .95rem/1 inherit;cursor:pointer;box-shadow:var(--shadow)}
+  body.side-closed .main{padding-top:64px}
+  body.side-closed .wrap{max-width:1680px}
+  body.side-closed .scrim{position:fixed;inset:0;z-index:65;background:rgba(10,16,16,.45);opacity:0;pointer-events:none;transition:opacity .2s;display:block}
+  body.side-closed.menu-open .scrim{opacity:1;pointer-events:auto}
+}
+@media (min-width:1181px){
+  .split{grid-template-columns:minmax(0,1fr) minmax(440px,46%)}
+  .split.nobook{grid-template-columns:minmax(0,1fr)}
+  .split.nobook .bookpane{display:none}
+  .bookpane .bp-img{flex:1;min-height:0;max-height:calc(100vh - 80px)}
+  .bpshow{display:inline-flex;position:fixed;right:18px;top:14px;z-index:60;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:600 .95rem/1 inherit;cursor:pointer;box-shadow:var(--shadow)}
+  .split:not(.nobook) ~ .bpshow{display:none}
+}
+.bookpane .bp-img img{transition:width .15s}
