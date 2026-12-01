@@ -66,7 +66,7 @@ function renderNav(){
   <a href="#home" data-r="home">🏠 Bosh sahifa</a><a href="#plan" data-r="plan">📅 Kunlik reja</a>
   <div class="grp">Netzwerk neu B1 — boblar</div>`;
   NUMS.forEach(n=>{ const c=CH[n]; h+=`<a href="#k${n}" data-r="k${n}" class="hue" style="--hue:${HUE(n)}"><span class="num">${n}</span><span>${esc(c.title)}</span><span class="pbar"><i style="width:${chProgress(n)}%"></i></span></a>`; });
-  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#zahlen" data-r="zahlen">🔢 Raqamlarni eshitish</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
+  h+=`<div class="grp">Ma'lumotnoma</div><a href="#tables" data-r="tables">📊 Grammatika jadvallari</a><a href="#takror" data-r="takror">🔁 Takrorlash</a><a href="#zahlen" data-r="zahlen">🔢 Raqamlarni eshitish</a><a href="#yodlash" data-r="yodlash">🧠 Yodlash</a><a href="#imtihon" data-r="imtihon">🎯 B1 imtihon mashqi</a><a href="#words" data-r="words">⭐ Lug'atim</a><a href="#pages" data-r="pages">📖 Kitob sahifalari</a><a href="#sozlamalar" data-r="settings">⚙️ Sozlamalar</a></nav>`;
   $('#side').innerHTML=h;
 }
 function markNav(r){ $$('#side .nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r)); }
@@ -658,6 +658,59 @@ function renderZahlen(){
   next();
 }
 
+/* ---------- 🧠 Yodlash ---------- */
+function renderYodlash(){
+  markNav('yodlash'); const Y=window.YODLASH||[]; ST.yod=ST.yod||{};
+  let cur=(()=>{ try{ return localStorage.getItem('b1_yod')||Y[0].id; }catch(e){ return Y[0].id; } })(); if(!Y.find(l=>l.id===cur)) cur=Y[0].id;
+  let view='learn', hide=false, quiz=null;
+  const L=()=>Y.find(l=>l.id===cur);
+  const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+  const LET='ABCDEFGHIJ';
+  const pct=id=>{ const s=ST.yod[id]; return s&&s.all?Math.round(s.ok/s.all*100):null; };
+  const head=()=>`<div class="ztabs">${Y.map(l=>{ const p=pct(l.id); return `<button class="pill ${l.id===cur?'on':''}" data-yl="${l.id}">${l.ico} ${esc(l.t)}${p!=null?` <small>${p}%</small>`:''}</button>`; }).join('')}</div>`;
+  const learn=()=>{ const l=L(); const blocks=[]; for(let i=0;i<l.items.length;i+=10) blocks.push(l.items.slice(i,i+10));
+    return `<div class="card yhero"><div class="yk">${l.ico} ${esc(l.kas)}</div><h2 style="margin:.2em 0">${esc(l.t)}</h2>
+      <div class="yrhythm de" data-say="${esc(l.rhythm.replace(/[–·—]/g,','))}">🎵 ${esc(l.rhythm)} <span class="iconbtn">🔊</span></div><p class="uz">${l.rhythmUz}</p></div>
+    <div class="card"><h3 style="margin-top:0">📖 Hikoya bilan eslab qolish</h3><p class="ystory">${l.story}</p></div>
+    ${l.groups?`<div class="card"><h3 style="margin-top:0">🗂️ Ma'no guruhlari</h3><div class="ygroups">${l.groups.map(([g,v])=>`<div class="yg"><b>${esc(g)}</b><div class="de">${esc(v)}</div></div>`).join('')}</div></div>`:''}
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">🔤 Ro'yxat — 10 talik bloklar</h3><button class="btn small ghost" data-ya="hide">${hide?'Nemischani ko\'rsatish':'Nemischani yashirish (o\'zingizni tekshiring)'}</button></div>
+      <p class="uz" style="font-size:.9rem">${hide?'Nemischa yashirilgan: o\'zbekchasiga qarab eslang, keyin kartani bosib tekshiring.':'Har blokni harflari bilan yodlang (A, B, C…). Gapni bossangiz — o\'qib beradi.'}</p>
+      ${blocks.map((b,bi)=>`<div class="yblock"><div class="ybh">${bi+1}-blok</div>${b.map((it,i)=>`<div class="yrow ${hide?'hid':''}" data-yi="${bi*10+i}"><span class="ylet">${LET[i]}</span><div class="ymain"><div class="yde de">${esc(it[0])}</div><div class="yuz">${esc(it[1])}</div><div class="yex de" data-say="${esc(it[2].replace('___',it[3]==='—'?'':it[3]).replace(/\s+/g,' '))}">${esc(it[2].replace('___',it[3]==='—'?'':it[3]).replace(/\s+/g,' '))} 🔊</div><div class="yexu">${esc(it[7]||'')}</div></div></div>`).join('')}</div>`).join('')}
+      <p class="uz yt">💡 ${l.tip}</p></div>
+    <div class="exr-actions"><button class="btn big" data-ya="quiz">🎯 Testni boshlash (${l.items.length} ta)</button></div>`; };
+  const startQuiz=()=>{ const l=L(); const qs=shuf(l.items.map((it,i)=>({it,i})));
+    quiz={qs,k:0,ok:0,bad:[]}; view='quiz'; draw(); };
+  const quizHtml=()=>{ const l=L(); const q=quiz.qs[quiz.k]; if(!q) return finishHtml(); const it=q.it;
+    const opts=shuf(it.slice(3,7)); const gap=esc(it[2]).replace('___','<span class="ygap">___</span>');
+    return `<div class="card yquiz"><div class="uz">${quiz.k+1} / ${quiz.qs.length} · ✓ ${quiz.ok}</div><div class="pbar"><i style="width:${quiz.k/quiz.qs.length*100}%"></i></div>
+      <div class="yq de">${gap}</div><div class="yqh uz">${['wech','vd'].includes(l.id)?esc(it[0])+' — ':''}${esc(it[1])}</div>
+      <div class="yopts">${opts.map(o=>`<button class="yopt" data-yo="${esc(o)}">${esc(o)}</button>`).join('')}</div><div id="yfb"></div></div>
+      <div class="exr-actions"><button class="btn ghost" data-ya="learn">← Ro'yxatga qaytish</button></div>`; };
+  const finishHtml=()=>{ const l=L(); const n=quiz.qs.length, p=Math.round(quiz.ok/n*100);
+    return `<div class="card" style="text-align:center"><h2 style="margin-top:0">${p>=90?'🏆':p>=70?'👍':'💪'} ${quiz.ok} / ${n} (${p}%)</h2>
+      <p class="uz">${p>=90?'Ajoyib! Ertaga yana bir marta takrorlang — keyin uzoq esda qoladi.':p>=70?'Yaxshi! Xatolarni ko\'rib chiqing va testni yana bir bor ishlang.':'Ro\'yxatni hikoya bilan yana bir marta o\'qing, keyin testni qayta ishlang.'}</p>
+      ${quiz.bad.length?`<div class="ybad">${quiz.bad.map(it=>`<div class="wfr bad"><div class="de">${esc(it[2].replace('___',it[3]))}</div><div class="uz">${esc(it[0])} — ${esc(it[1])}</div></div>`).join('')}</div><p class="uz">Bu xatolar 🔁 Takrorlash kartochkalariga qo'shildi.</p>`:''}
+      <div class="exr-actions" style="justify-content:center"><button class="btn" data-ya="quiz">🔁 Yana test</button>${quiz.bad.length?'<button class="btn ghost" data-ya="badquiz">Faqat xatolar</button>':''}<button class="btn ghost" data-ya="learn">Ro'yxat</button></div></div>`; };
+  const draw=()=>{ $('#ybody').innerHTML=view==='quiz'?quizHtml():learn(); $('#yhead').innerHTML=head(); };
+  $('#main').innerHTML=`<div class="wrap" style="max-width:900px"><h1>🧠 Yodlash</h1><p class="uz">B1 uchun eng ko'p kerak bo'ladigan ro'yxatlar: avval <b>ritm</b>ni ovoz chiqarib ayting, keyin <b>hikoya</b>ni o'qing, ro'yxatni <b>10 talik bloklar</b> bilan yodlang va <b>test</b> ishlang. Xatolar Takrorlash kartochkalariga tushadi.</p><div id="yhead"></div><div id="ybody"></div></div>`;
+  $('#main').onclick=e=>{
+    const sy=e.target.closest('[data-say]'); if(sy&&!e.target.closest('.yrow.hid:not(.open)')){ Reader.speak(sy.dataset.say); }
+    const yl=e.target.closest('[data-yl]'); if(yl){ cur=yl.dataset.yl; try{ localStorage.setItem('b1_yod',cur); }catch(err){} view='learn'; draw(); return; }
+    const row=e.target.closest('.yrow.hid'); if(row){ row.classList.toggle('open'); return; }
+    const ya=e.target.closest('[data-ya]'); if(ya){ const a=ya.dataset.ya;
+      if(a==='hide'){ hide=!hide; draw(); } else if(a==='quiz') startQuiz(); else if(a==='learn'){ view='learn'; draw(); }
+      else if(a==='badquiz'){ quiz={qs:shuf(quiz.bad.map(it=>({it}))),k:0,ok:0,bad:[]}; draw(); }
+      return; }
+    const yo=e.target.closest('[data-yo]'); if(yo&&quiz&&!yo.disabled){ const it=quiz.qs[quiz.k].it; const ok=yo.dataset.yo===it[3];
+      $$('.yopt').forEach(b=>{ b.disabled=true; if(b.dataset.yo===it[3]) b.classList.add('ok'); }); if(!ok) yo.classList.add('bad');
+      const s=ST.yod[cur]=ST.yod[cur]||{ok:0,all:0}; s.all++; if(ok){ s.ok++; quiz.ok++; } else { quiz.bad.push(it); ST.rev['y:'+cur+':'+it[0]]={f:it[2]+'  ('+it[1]+')',b:it[3]+'  →  '+it[2].replace('___',it[3]),src:'',box:0,due:Date.now()}; }
+      save(); const full=it[2].replace('___',it[3]==='—'?'':it[3]).replace(/\s+/g,' ');
+      $('#yfb').innerHTML=`<div class="note ${ok?'ok':'bad'}">${ok?'✓ To\'g\'ri!':'✗ To\'g\'risi: <b>'+esc(it[3])+'</b>'}<br><span class="de">${esc(full)}</span><br><span class="uz">${esc(it[7]||'')}</span></div>`;
+      Reader.speak(full); setTimeout(()=>{ quiz.k++; draw(); }, ok?1300:2600); }
+  };
+  draw();
+}
+
 /* ---------- Router ---------- */
 function route(){
   Reader.closePop(); if(window.speechSynthesis) speechSynthesis.cancel(); $('#main').onclick=null; $('#main').onkeydown=null;
@@ -675,6 +728,7 @@ function route(){
   else if(h==='sozlamalar') renderSettings();
   else if(h==='takror') renderReview();
   else if(h==='zahlen') renderZahlen();
+  else if(h==='yodlash') renderYodlash();
   else if(h==='imtihon') renderExam();
   else renderHome();
   if(s){ setTimeout(()=>{ const el=document.getElementById(s); if(el){ el.scrollIntoView({block:'start'}); el.style.outline='3px solid var(--warn)'; setTimeout(()=>el.style.outline='',1800);} },60); }

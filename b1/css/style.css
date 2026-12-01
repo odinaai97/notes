@@ -494,3 +494,23 @@ h1,h2{letter-spacing:-.01em}
 .zrow{display:grid;grid-template-columns:130px 1fr 48px 60px;gap:10px;align-items:center;margin:6px 0}
 .zrow .pbar{height:8px;border-radius:6px;background:var(--line);overflow:hidden} .zrow .pbar i{display:block;height:100%;background:var(--accent)}
 @media (max-width:600px){ .zrow{grid-template-columns:100px 1fr 44px} .zrow span.uz{display:none} }
+/* Yodlash */
+.yhero .yk{font-size:.85rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.yrhythm{font-size:1.2rem;font-weight:700;line-height:1.5;padding:12px 14px;border-radius:12px;background:var(--bg2);cursor:pointer;margin:10px 0}
+.ystory{font-size:1.05rem;line-height:1.75}.ystory b{color:var(--accent);font-family:inherit}
+.ygroups{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.yg{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.yg .de{margin-top:4px;line-height:1.5}
+.yblock{margin:14px 0}.ybh{font-size:.8rem;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.yrow{display:flex;gap:12px;padding:9px 4px;border-bottom:1px dashed var(--line)}
+.ylet{flex:0 0 30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:700}
+.ymain{min-width:0;flex:1}.yde{font-weight:700;font-size:1.08rem}.yuz{color:var(--muted)}
+.yex{font-size:.93rem;margin-top:3px;cursor:pointer}.yexu{font-size:.85rem;color:var(--muted);font-style:italic}
+.yrow.hid{cursor:pointer}.yrow.hid:not(.open) .yde,.yrow.hid:not(.open) .yex,.yrow.hid:not(.open) .yexu{filter:blur(6px);user-select:none}
+.yt{background:var(--bg2);border-radius:10px;padding:10px 12px}
+.yquiz .pbar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 14px}.yquiz .pbar i{display:block;height:100%;background:var(--accent)}
+.yq{font-size:1.35rem;line-height:1.5;margin:8px 0}.ygap{color:var(--accent);font-weight:700}
+.yqh{margin-bottom:14px}
+.yopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.yopt{font:600 1.15rem/1.2 inherit;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.yopt:hover:not(:disabled){border-color:var(--accent)}.yopt.ok{border-color:var(--ok);background:var(--ok-bg)}.yopt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.ztabs .pill small{opacity:.75;font-weight:500}
