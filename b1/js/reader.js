@@ -357,7 +357,13 @@ function place(p,el){
 let deVoice=null;
 function pickVoice(){ const vs=speechSynthesis.getVoices(); deVoice=vs.find(v=>/de[-_]DE/i.test(v.lang)&&/natural|online|neural/i.test(v.name))||vs.find(v=>/de[-_]DE/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang)); }
 if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
-function speak(t,rate){ if(window.OAI_SPEAK&&window.OAI_SPEAK(t,rate)) return; if((!('speechSynthesis' in window) || !deVoice) && window.__tts){ window.__tts.speak(t,{language:'de',rate:rate||+(localStorage.getItem('b1_rate')||0.9)}).catch(()=>{}); return; } if(!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='de-DE'; if(deVoice) u.voice=deVoice; u.rate=rate||+(localStorage.getItem('b1_rate')||0.9); speechSynthesis.speak(u); }
+function speak(t,rate){ if(!t) return; if(window.OAI_SPEAK&&window.OAI_SPEAK(t,rate)) return;
+  const R=rate||+(localStorage.getItem('b1_rate')||0.9); const hasSS='speechSynthesis' in window;
+  if(hasSS&&!deVoice) pickVoice();
+  const viaSS=()=>{ if(!hasSS) return false; try{ speechSynthesis.cancel(); speechSynthesis.resume(); }catch(e){}
+    setTimeout(()=>{ const u=new SpeechSynthesisUtterance(t); u.lang='de-DE'; if(deVoice) u.voice=deVoice; u.rate=R; u.onerror=ev=>{ if(window.__tts&&ev.error!=='interrupted'&&ev.error!=='canceled') window.__tts.speak(t,{language:'de',rate:R}).catch(()=>{}); }; speechSynthesis.speak(u); },80); return true; };
+  if((!hasSS||!deVoice)&&window.__tts){ window.__tts.speak(t,{language:'de',rate:R}).catch(()=>{ viaSS(); }); return; }
+  if(!viaSS()&&window.toastB1) window.toastB1('Bu brauzerda ovoz chiqarish imkoni yo\'q.'); }
 /* ---------- Lug'atim ---------- */
 function saved(){ try{return JSON.parse(localStorage.getItem('b1_saved')||'[]');}catch(e){return [];} }
 function saveWord(o){ const s=saved(); if(!s.some(x=>x.l===o.l)) { o.d=Date.now(); s.unshift(o); localStorage.setItem('b1_saved',JSON.stringify(s)); } }

@@ -13,6 +13,7 @@ if(ST.pv!==2){ ST.days={}; ST.pv=2; }
 if(!ST.wv){ Object.keys(ST.ans).forEach(k=>{ if(/^w\d+#/.test(k)) delete ST.ans[k]; }); Object.keys(ST.ai).forEach(k=>{ if(/^ws\d+$/.test(k)) delete ST.ai[k]; }); ST.wv=1; }
 let saveT; function save(){ clearTimeout(saveT); saveT=setTimeout(()=>{ ST._ts=Date.now(); try{ localStorage.setItem(ST_KEY,JSON.stringify(ST)); if(window.SYNC) SYNC.schedule(); }catch(e){ toast('Xotira to\'ldi — eski AI natijalarini sozlamalardan tozalang'); } },150); }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
+window.toastB1=toast;
 
 /* ---------- Mavzu ---------- */
 function applyTheme(){ let t='auto'; try{ t=localStorage.getItem('b1_theme')||'auto'; }catch(e){} const r=document.documentElement; if(t==='auto'){ if(r.dataset.b1theme){ r.removeAttribute('data-theme'); r.removeAttribute('data-b1theme'); } } else { r.dataset.theme=t; r.dataset.b1theme='1'; } }
@@ -611,10 +612,10 @@ function zMatch(g,a,k){ g=String(g).trim(); if(!g) return false;
 function renderZahlen(){
   markNav('zahlen'); ST.num=ST.num||{}; const S=ST.num;
   let mode=(()=>{ try{ return localStorage.getItem('b1_zmode')||'klein'; }catch(e){ return 'klein'; } })(); if(!ZMODES[mode]) mode='klein';
-  let rate=+(localStorage.getItem('b1_zrate')||0.9); let cur=null, tries=0, streak=0, shown=false;
+  let rate=+(localStorage.getItem('b1_zrate')||0.9); let cur=null, tries=0, streak=0, shown=false, heard=false;
   const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAM%253D';
   $('#main').innerHTML=`<div class="wrap" style="max-width:860px"><h1>🔢 Raqamlarni eshitib tushunish</h1>
-  <p class="uz">telc va Goethe Hören'da eng ko'p ball raqamlarda yo'qotiladi: soat, narx, telefon, sana. Bu yerda ovozni eshitasiz va <b>raqam bilan</b> yozasiz. Sekin boshlang, keyin tezlikni oshiring.</p>
+  <p class="uz">👉 <b>🔊 Eshitish</b> tugmasini bosing — raqam aytiladi. Birinchi bosishdan keyin har yangi raqam o'zi aytiladi.</p><p class="uz">telc va Goethe Hören'da eng ko'p ball raqamlarda yo'qotiladi: soat, narx, telefon, sana. Bu yerda ovozni eshitasiz va <b>raqam bilan</b> yozasiz. Sekin boshlang, keyin tezlikni oshiring.</p>
   <div class="ztabs">${Object.entries(ZMODES).map(([k,m])=>`<button class="pill ${k===mode?'on':''}" data-zm="${k}">${m.t}</button>`).join('')}</div>
   <div class="card zcard"><div class="zhead"><div><b id="zmt"></b><div class="uz" id="zmd" style="font-size:.9rem"></div></div>
     <div class="zstat"><span>🔥 <b id="zstreak">0</b></span><span>✓ <b id="zok">0</b>/<b id="zall">0</b></span></div></div>
@@ -638,7 +639,7 @@ function renderZahlen(){
   const say=r=>Reader.speak(cur.say,r||rate);
   const next=()=>{ cur=ZMODES[mode].gen(); tries=0; shown=false; $('#zfb').innerHTML='';
     const qs=cur.q||['Raqam']; $('#zin').innerHTML=qs.map((q,i)=>`<label class="zf"><span class="uz">${esc(q)}</span><input inputmode="text" autocomplete="off" data-i="${i}" placeholder="${esc(cur.multi?'':(cur.fmt||'raqam'))}"></label>`).join('');
-    const f=$('#zin input'); if(f) f.focus(); upd(); setTimeout(()=>say(),250); };
+    const f=$('#zin input'); if(f) f.focus(); upd(); if(heard) setTimeout(()=>say(),250); };
   const check=()=>{ const ins=$$('#zin input'); const A=Array.isArray(cur.a)?cur.a:[cur.a]; let all=true;
     ins.forEach((inp,i)=>{ const ok=zMatch(inp.value,A[i],Array.isArray(cur.k)?cur.k[i]:cur.k); inp.classList.toggle('ok',ok); inp.classList.toggle('bad',!ok&&inp.value.trim()!==''); if(!ok) all=false; });
     tries++; const s=S[mode]=S[mode]||{ok:0,all:0};
@@ -650,6 +651,7 @@ function renderZahlen(){
     if(!cur.multi){ ST.rev['z:'+mode+':'+A[0]]={f:'🔊 Eshitib raqam bilan yozing',b:A[0],say:cur.say,src:'',box:0,due:Date.now()}; save(); } };
   $('#main').onclick=e=>{ const zm=e.target.closest('[data-zm]'); if(zm){ mode=zm.dataset.zm; try{ localStorage.setItem('b1_zmode',mode); }catch(err){} $$('[data-zm]').forEach(b=>b.classList.toggle('on',b===zm)); streak=0; next(); return; }
     const z=e.target.closest('[data-z]'); if(!z) return; const a=z.dataset.z;
+    if(a==='play'||a==='slow') heard=true;
     if(a==='play') say(); else if(a==='slow') say(0.65); else if(a==='check') check(); else if(a==='next'){ if(!shown&&tries===0){ streak=0; } next(); } else if(a==='show'){ if(!shown){ const s=S[mode]=S[mode]||{ok:0,all:0}; s.all++; streak=0; save(); } reveal(); upd(); } };
   $('#main').onkeydown=e=>{ if(e.key==='Enter'&&e.target.matches('#zin input')){ e.preventDefault(); const ins=$$('#zin input'); const i=ins.indexOf(e.target); if(i<ins.length-1&&!e.target.value) return; if(i<ins.length-1&&!ins[i+1].value) ins[i+1].focus(); else check(); } };
   $('#zrate').onchange=e=>{ rate=+e.target.value; try{ localStorage.setItem('b1_zrate',rate); }catch(err){} };
