@@ -89,7 +89,9 @@ async function call(parts, {json=false, temperature=0.4, sys=SYS}={}){
   };
   const tried=[]; let models=[model(),...DEFAULT_MODELS.filter(m=>m!==model())];
   let lastErr;
-  for(const m of models){
+  models=[...models,...models]; let busy=0;
+  for(let mi=0;mi<models.length;mi++){ const m=models[mi];
+    if(mi===models.length/2){ if(!busy) break; await new Promise(res=>setTimeout(res,2500)); }
     tried.push(m);
     let r;
     try{
@@ -106,7 +108,8 @@ async function call(parts, {json=false, temperature=0.4, sys=SYS}={}){
     let msg=''; try{ msg=(await r.json()).error?.message||''; }catch(e){}
     lastErr=new Error(`Gemini xatosi ${r.status}: ${msg}`);
     if(r.status===404 || (r.status===400 && /model/i.test(msg))) continue; // boshqa modelni sinash
-    if(r.status===429) throw new Error('Bepul limit vaqtincha tugadi (429). 1 daqiqa kutib qayta urinib ko\'ring. Sozlamalarda boshqa model (masalan, flash-lite) tanlash ham mumkin.');
+    if(r.status===503 || r.status===500 || r.status===429){ busy++; lastErr = r.status===429 ? new Error('Bepul limit vaqtincha tugadi (429). 1 daqiqa kutib qayta urinib ko\'ring.') : new Error('Gemini serverlari hozir band ('+r.status+'). Bir necha daqiqadan keyin qayta urinib ko\'ring.'); continue; } // boshqa modelga o'tish
+    if(false) throw new Error('Bepul limit vaqtincha tugadi (429). 1 daqiqa kutib qayta urinib ko\'ring. Sozlamalarda boshqa model (masalan, flash-lite) tanlash ham mumkin.');
     if(r.status===400 && /API key/i.test(msg)) throw new Error('API kalit noto\'g\'ri. Sozlamalarda tekshiring.');
     throw lastErr;
   }
