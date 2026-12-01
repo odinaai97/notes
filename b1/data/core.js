@@ -38,14 +38,25 @@ function pickCore(n,c){
 }
 /* Grammatika video darslari: tanlangan videolar + YouTube'da eng ko'p ko'rilganlar bo'yicha qidiruv */
 const VIDEO_PICKS={
- 'k1-g1':[{id:'ipulRDTRG4c',t:'ВСЁ об инфинитивах с ZU — порядок слов, употребление + упражнение',l:'ru'},{id:'wmPR6xSvHHQ',t:'Урок немецкого #36. Инфинитивные предложения (Deutsch mit Yehor)',l:'ru'},{id:'etH18cXPNF8',t:'Важнейшая тема, чтобы заговорить! Инфинитив в немецком',l:'ru'}]
+ 'k1-g1':[{id:'gl_4x0S4XyE',t:'Урок 8. Частица ZU + Infinitiv — когда ставить и когда нет?',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k1-g2':[{id:'8P5ZLKj77hk',t:'Урок 16. Союзы da, weil, denn — «потому что». В чём разница?',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k2-g2':[{id:'sqky64-k4sw',t:'Урок 13. Немецкие союзы и порядок слов в предложении',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k2-g3':[{id:'j8jgbF_E2Gw',t:'Урок 7. Genitiv — родительный падеж. Предлоги entlang, wegen, trotz, während',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k2-g4':[{id:'j8jgbF_E2Gw',t:'Урок 7. Genitiv + предлоги wegen, trotz, während',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k3-g2':[{id:'j8jgbF_E2Gw',t:'Урок 7. Genitiv + предлоги während, wegen, trotz',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k4-g1':[{id:'tsVb6eykQBA',t:'Урок 9. Konjunktiv II с würde — разбор примеров, отличия от hätte, wäre',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k8-g2':[{id:'fRhmJUJaM8g',t:'Урок 15. Возвратные глаголы — Reflexive Verben',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k8-g3':[{id:'neyskfjy65w',t:'Урок 14. Двойные союзы — Doppelte Konjunktionen',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k10-g1':[{id:'hympXuc0ELE',t:'Урок 4. Passiv — пассивный залог',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k10-g2':[{id:'hympXuc0ELE',t:'Урок 4. Passiv — пассивный залог (Modalverb bilan ham)',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}],
+ 'k12-g2':[{id:'n1eCkn1pzsk',t:'Урок 11. Partizip I und II als Adjektiv',c:'DEUTSCH mit SVETA RUDEK · 2023–24',l:'ru'}]
 };
 window.VIDEO_PICKS=VIDEO_PICKS;
-const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAM%253D';
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q)+'&sp=CAMSAggF';
 function videoBlock(g){ const t=topicOf(g); const P=VIDEO_PICKS[g.id]||[];
-  return `<div class="vbox"><h4 style="margin:.2em 0 .5em">📺 Video dars: «${esc(t)}»</h4>${P.map(v=>`<a class="vid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><span class="vplay" aria-hidden="true">▶</span><div><div class="vt">${esc(v.t)}</div><div class="vd">${v.l==='uz'?'O\'zbekcha':'Ruscha'}</div></div></a>`).join('')}
+  return `<div class="vbox"><h4 style="margin:.2em 0 .5em">📺 Video dars: «${esc(t)}»</h4>${P.map(v=>`<a class="vid" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener"><span class="vplay" aria-hidden="true">▶</span><div><div class="vt">${esc(v.t)}</div><div class="vd">${v.l==='uz'?'O\'zbekcha':'Ruscha'} · ${esc(v.c||'')}</div></div></a>`).join('')}
   <div class="exr-actions"><a class="btn small ghost" href="${yt('nemis tili '+t)}" target="_blank" rel="noopener">🇺🇿 O'zbekcha videolar</a><a class="btn small ghost" href="${yt('немецкий язык '+t)}" target="_blank" rel="noopener">🇷🇺 Ruscha videolar</a></div>
-  <p class="uz" style="font-size:.85rem;margin:.3em 0 0">Tugmalar YouTube'ni shu mavzu bo'yicha <b>eng ko'p ko'rilganlar</b> tartibida ochadi.</p></div>`; }
+  <p class="uz" style="font-size:.85rem;margin:.3em 0 0">Tugmalar YouTube'da shu mavzu bo'yicha <b>shu yili yuklangan</b> videolarni <b>eng ko'p ko'rilganidan</b> boshlab ochadi.</p></div>`; }
 Object.keys(CH).forEach(k=>{ const n=+k, c=CH[n]; c.allSections=c.sections;
   c.sections.forEach(s=>{ if(s.kind==='grammar'&&!s._v){ s._v=1; const h0=s.html; s.html=()=>videoBlock(s)+(typeof h0==='function'?h0():(h0||'')); } });
   const base=FULL?c.sections:pickCore(n,c); const out=[];
