@@ -70,6 +70,13 @@ function renderNav(){
   $('#side').innerHTML=h;
   const tg=$('#side .chtoggle'); tg.onclick=()=>{ const l=$('#side .chlist'); l.hidden=!l.hidden; tg.setAttribute('aria-expanded',String(!l.hidden)); tg.querySelector('.chev').textContent=l.hidden?'▸':'▾'; };
 }
+/* YouTube havolalarini JanaTube (Android) ilovasida ochish */
+const IS_ANDROID=/Android/i.test(navigator.userAgent);
+const JT_PKG='com.jana.tube.video';
+function jtOn(){ try{ const v=localStorage.getItem('b1_jt'); return v===null?IS_ANDROID:v==='1'; }catch(e){ return false; } }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a[href*="youtube.com"],a[href*="youtu.be"]'); if(!a||!IS_ANDROID||!jtOn()) return;
+  e.preventDefault(); const u=new URL(a.href);
+  location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;action=android.intent.action.VIEW;package='+JT_PKG+';S.browser_fallback_url='+encodeURIComponent(a.href)+';end'; },true);
 function markNav(r){ $$('#side .nav a').forEach(a=>a.classList.toggle('active',a.dataset.r===r)); }
 
 /* ---------- Mashqlar ---------- */
@@ -461,6 +468,7 @@ function renderSettings(){
   <p class="uz">Bepul rejada daqiqasiga va kuniga so'rovlar soni cheklangan. "429" xatosi chiqsa, bir daqiqa kuting yoki <b>flash-lite</b> modelini tanlang.</p><div id="gout"></div></div>
   <div class="card"><h2 style="margin-top:0">🎨 Ko'rinish</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${[['auto','Avtomatik'],['light','Yorug\''],['dark','Qorong\'i']].map(([v,l])=>`<button class="btn ${ (localStorage.getItem('b1_theme')||'auto')===v?'':'ghost'}" data-th="${v}">${l}</button>`).join('')}</div>
   <p style="margin-top:14px">🔊 O'qib berish tezligi: <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${localStorage.getItem('b1_rate')||0.9}"> <button class="iconbtn" id="rtest">Sinash</button></p></div>
+  <div class="card"><h2 style="margin-top:0">▶️ YouTube havolalari</h2><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="jt" ${jtOn()?'checked':''} style="width:20px;height:20px;accent-color:var(--accent)"> <span><b>JanaTube ilovasida ochish</b> (faqat Android telefonda) — ekran qulflanganda ham ovoz o'chmaydi</span></label><p class="uz">${IS_ANDROID?'Telefoningizda JanaTube o\'rnatilgan bo\'lishi kerak. Ilova havolani qabul qilmasa, video oddiy YouTube\'da ochiladi.':'Bu qurilma Android emas — sozlama faqat Android telefonda ishlaydi.'}</p></div>
   <div class="card"><h2 style="margin-top:0">📚 Kurs hajmi</h2><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="full" ${window.B1_FULL?'checked':''} style="width:20px;height:20px;accent-color:var(--accent)"> <span><b>To'liq kitob</b> — kitobdagi barcha vazifalar va Übungsbuch bo'limlarini ham ko'rsatish</span></label><p class="uz">O'chiq bo'lsa (tavsiya): har bobda grammatika + shu mavzuda gapirish, eshitib yozish, 1–2 o'qish va 1 yozish. Reja ham shunga qarab tuziladi.</p></div>
   <div class="card"><h2 style="margin-top:0">🔄 Telefon va kompyuter orasida sinxronlash</h2>${inArt?'<p class="uz">Sinxronlash faqat GitHub versiyasida ishlaydi (<b>odinaai97.github.io/notes/b1</b>). Bu yerdagi progressni o\'tkazish uchun pastdagi Eksport/Import dan foydalaning.</p>':`<p class="uz">Bir xil <b>sinxron kod</b>ni telefon va kompyuterga kiriting — progress, javoblar va lug'at o'zi saqlanib, ikkinchisida ochiladi. Kodni hech kimga bermang.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="syc" value="${esc(SYNC.code())}" placeholder="b1-…" style="flex:1;min-width:220px"><button class="btn ghost" id="sygen">Yangi kod</button><button class="btn" id="sysave">Saqlash va ulash</button></div>
@@ -474,6 +482,7 @@ function renderSettings(){
   $('#gkt').onclick=async()=>{ Gemini.setKey($('#gk').value); const o=$('#gout'); o.innerHTML='<span class="spinner"></span> Tekshirilmoqda…'; try{ const t=await Gemini.ask('Bir gap bilan o\'zbekcha salom ber va nemischa "Viel Erfolg!" deb yoz.'); o.innerHTML=`<div class="note tip">✓ Ishlayapti! (${esc(Gemini.model())})<br>${esc(t)}</div>`; }catch(e){ o.innerHTML=errMsg(e); } };
   $('#gm').onchange=e=>Gemini.setModel(e.target.value);
   $('#gml').onclick=async()=>{ try{ const ms=await Gemini.listModels(); $('#gm').innerHTML=ms.map(m=>`<option ${m===Gemini.model()?'selected':''}>${m}</option>`).join(''); toast(ms.length+' ta model'); }catch(e){ $('#gout').innerHTML=errMsg(e); } };
+  $('#jt').onchange=e=>{ try{ localStorage.setItem('b1_jt',e.target.checked?'1':'0'); }catch(err){} toast(e.target.checked?'YouTube havolalari JanaTube\'da ochiladi':'YouTube havolalari odatdagidek ochiladi'); };
   $('#full').onchange=e=>{ try{ localStorage.setItem('b1_full',e.target.checked?'1':'0'); }catch(err){} toast('Qayta yuklanmoqda…'); setTimeout(()=>location.reload(),400); };
   if($('#sysave')){ $('#sygen').onclick=()=>{ $('#syc').value=SYNC.newCode(); };
     $('#sysave').onclick=async()=>{ const c=$('#syc').value.trim(); if(c.length<12){ toast('Kod kamida 12 belgi'); return; } SYNC.setCode(c); $('#syst').textContent='Ulanmoqda…';
